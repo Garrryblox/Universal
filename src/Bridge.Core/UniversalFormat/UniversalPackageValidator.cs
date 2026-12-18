@@ -48,9 +48,10 @@ public sealed class UniversalPackageValidator
                 errors.Add("Package ID is required.");
             if (string.IsNullOrWhiteSpace(manifest.OriginalFileName))
                 errors.Add("Original file name is required.");
-            if (string.IsNullOrWhiteSpace(manifest.OriginalSha256) ||
-                manifest.OriginalSha256.Length != 64 ||
-                !manifest.OriginalSha256.All(Uri.IsHexDigit))
+            var expectedHash = manifest.OriginalSha256 ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(expectedHash) ||
+                expectedHash.Length != 64 ||
+                !expectedHash.All(Uri.IsHexDigit))
                 errors.Add("Original SHA-256 must be a 64-character hexadecimal value.");
 
             var payloadEntries = archive.Entries
@@ -69,14 +70,13 @@ public sealed class UniversalPackageValidator
                 return errors;
             }
 
-            if (manifest.OriginalSha256.Length == 64 &&
-                manifest.OriginalSha256.All(Uri.IsHexDigit))
+            if (expectedHash.Length == 64 && expectedHash.All(Uri.IsHexDigit))
             {
                 await using var payloadStream = payload.Open();
                 var actualHash = Convert.ToHexString(
                     await SHA256.HashDataAsync(payloadStream));
 
-                if (!actualHash.Equals(manifest.OriginalSha256,
+                if (!actualHash.Equals(expectedHash,
                     StringComparison.OrdinalIgnoreCase))
                     errors.Add("Original payload SHA-256 does not match the manifest.");
             }
