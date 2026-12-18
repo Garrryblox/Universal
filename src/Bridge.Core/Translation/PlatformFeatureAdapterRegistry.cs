@@ -8,6 +8,9 @@ public sealed class PlatformFeatureAdapterRegistry
     {
         ArgumentNullException.ThrowIfNull(adapter);
 
+        if (string.IsNullOrWhiteSpace(adapter.AdapterId))
+            throw new ArgumentException("Adapter ID cannot be empty.", nameof(adapter));
+
         if (_adapters.Any(existing =>
             existing.Target == adapter.Target &&
             existing.AdapterId.Equals(adapter.AdapterId, StringComparison.OrdinalIgnoreCase)))
@@ -40,20 +43,27 @@ public sealed class PlatformFeatureAdapterRegistry
                 ProducesExecutableCode: false);
         }
 
-        var plan = adapter.CreatePlan(feature);
+        var plan = adapter.CreatePlan(feature)
+            ?? throw new InvalidOperationException($"Adapter '{adapter.AdapterId}' returned a null plan.");
 
         if (plan.Target != target ||
             !plan.FeatureId.Equals(feature.FeatureId, StringComparison.Ordinal) ||
-            !plan.FeatureType.Equals(feature.FeatureType, StringComparison.OrdinalIgnoreCase))
+            !plan.FeatureType.Equals(feature.FeatureType, StringComparison.OrdinalIgnoreCase) ||
+            !plan.AdapterId.Equals(adapter.AdapterId, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
-                $"Adapter '{adapter.AdapterId}' returned a plan for a different target or feature.");
+                $"Adapter '{adapter.AdapterId}' returned a plan for a different target, feature, or adapter.");
         }
 
-        if (plan.Status == PlatformAdapterStatus.Unsupported && plan.ProducesExecutableCode)
+        if (string.IsNullOrWhiteSpace(plan.Explanation))
+            throw new InvalidOperationException("An adapter plan must include an explanation.");
+
+        if ((plan.Status == PlatformAdapterStatus.Unsupported ||
+             plan.Status == PlatformAdapterStatus.DescriptorOnly) &&
+            plan.ProducesExecutableCode)
         {
             throw new InvalidOperationException(
-                "An unsupported adapter plan cannot claim to produce executable code.");
+                $"{plan.Status} adapter plans cannot claim to produce executable code.");
         }
 
         return plan;
