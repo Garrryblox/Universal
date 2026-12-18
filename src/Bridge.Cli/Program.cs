@@ -42,6 +42,26 @@ switch (args[0].ToLowerInvariant())
         }
         break;
 
+    case "build-universal":
+        if (args.Length < 3)
+        {
+            Console.WriteLine("Usage: build-universal <source-mod.zip> <output.uamp>");
+            return;
+        }
+
+        try
+        {
+            var packageBuilder = new Bridge.Core.UniversalFormat.UniversalPackageBuilder();
+            await packageBuilder.BuildFromZipAsync(args[1], args[2]);
+            Console.WriteLine($"Universal package created: {args[2]}");
+            Console.WriteLine("Status: wrapped, not converted; original mod files are preserved.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Universal package creation failed: {ex.Message}");
+        }
+        break;
+
     case "inspect-package":
         if (args.Length < 2)
         {
@@ -196,6 +216,7 @@ static void ShowHelp()
     Console.WriteLine("Commands:");
     Console.WriteLine("  analyze-api <mod.dll> [report.json]");
     Console.WriteLine("  inspect-package <mod.zip> [report.json]");
+    Console.WriteLine("  build-universal <source-mod.zip> <output.uamp>");
     Console.WriteLine("  analyze-features <platform> <feature1,feature2> [report.json]");
     Console.WriteLine("  convert-feature <feature-name> <output.json>");
     Console.WriteLine("  plan-feature <feature-name> <platform> [plan.json]");
