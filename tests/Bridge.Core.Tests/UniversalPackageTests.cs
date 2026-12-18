@@ -278,6 +278,43 @@ public sealed class UniversalPackageTests
         }
     }
 
+    [Fact]
+    public async Task ValidatorRejectsManifestMissingRequiredFields()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var package = Path.Combine(directory, "missing-fields.uamp");
+            using (var archive = ZipFile.Open(package, ZipArchiveMode.Create))
+            {
+                var manifest = archive.CreateEntry("manifest.json");
+                await using var stream = manifest.Open();
+                await JsonSerializer.SerializeAsync(stream, new
+                {
+                    Format = "UAMP",
+                    FormatVersion = 1,
+                    PackageId = "",
+                    OriginalFileName = " ",
+                    OriginalSha256 = new string('a', 64),
+                    CreatedUtc = DateTimeOffset.UtcNow,
+                    ConversionStatus = "wrapped-not-converted",
+                    DetectedTypes = Array.Empty<string>(),
+                    Files = Array.Empty<string>()
+                });
+                archive.CreateEntry("payload/original-mod.zip");
+            }
+
+            var errors = await new UniversalPackageValidator().ValidateAsync(package);
+
+            Assert.Contains(errors, error => error.Contains("Package ID is required", StringComparison.Ordinal));
+            Assert.Contains(errors, error => error.Contains("Original file name is required", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "UniversalBridgeTests", Guid.NewGuid().ToString("N"));
