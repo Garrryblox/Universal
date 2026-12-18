@@ -165,6 +165,27 @@ public sealed class UniversalPackageTests
         }
     }
 
+    [Fact]
+    public void AssemblyTechnologyClassifierRecognizesKnownAssemblyNames()
+    {
+        var hints = Bridge.Core.AutoFix.AssemblyTechnologyClassifier.Classify(
+            new[] { "Assembly-CSharp", "UnityEngine.CoreModule", "BepInEx", "0Harmony" });
+
+        Assert.Contains("Among Us / game assemblies", hints);
+        Assert.Contains("Unity runtime", hints);
+        Assert.Contains("BepInEx plugin framework", hints);
+        Assert.Contains("Harmony patching library", hints);
+    }
+
+    [Fact]
+    public void AssemblyTechnologyClassifierDoesNotMatchUnrelatedSubstrings()
+    {
+        var hints = Bridge.Core.AutoFix.AssemblyTechnologyClassifier.Classify(
+            new[] { "CommunityToolkit", "MyHarmonyHelpers", "NotBepInEx", "UnityLikeUtilities" });
+
+        Assert.Empty(hints);
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "UniversalBridgeTests", Guid.NewGuid().ToString("N"));
