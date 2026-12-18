@@ -105,6 +105,31 @@ public sealed class UniversalPackageCompatibilityAnalyzerTests
         }
     }
 
+    [Fact]
+    public void CompatibilityReportSerializerWritesEnumNamesAsStrings()
+    {
+        var report = new UniversalPackageCompatibilityReport(
+            "sample.uamp",
+            true,
+            Array.Empty<string>(),
+            new[]
+            {
+                new PlatformCompatibilityResult(
+                    "CustomRoles",
+                    Bridge.Core.Translation.TargetPlatform.PC,
+                    Bridge.Core.Translation.PlatformAdapterStatus.DescriptorOnly,
+                    "pc-feature-descriptor",
+                    "Descriptor only.",
+                    false)
+            });
+
+        var json = UniversalPackageCompatibilityReportSerializer.Serialize(report);
+
+        Assert.Contains("\\"Target\\": \\"PC\\"", json);
+        Assert.Contains("\\"Status\\": \\"DescriptorOnly\\"", json);
+        Assert.Contains("\\"ProducesExecutableCode\\": false", json);
+    }
+
     private static async Task RewriteManifestDetectedTypes(string packagePath, string[] types)
     {
         var temp = packagePath + ".rewrite";
