@@ -62,6 +62,35 @@ switch (args[0].ToLowerInvariant())
         }
         break;
 
+    case "validate-universal":
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: validate-universal <package.uamp>");
+            return;
+        }
+
+        try
+        {
+            var validator = new Bridge.Core.UniversalFormat.UniversalPackageValidator();
+            var errors = await validator.ValidateAsync(args[1]);
+
+            if (errors.Count == 0)
+            {
+                Console.WriteLine("Universal package: VALID");
+            }
+            else
+            {
+                Console.WriteLine("Universal package: INVALID");
+                foreach (var error in errors)
+                    Console.WriteLine($"- {error}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Package validation failed: {ex.Message}");
+        }
+        break;
+
     case "inspect-package":
         if (args.Length < 2)
         {
@@ -216,6 +245,7 @@ static void ShowHelp()
     Console.WriteLine("Commands:");
     Console.WriteLine("  analyze-api <mod.dll> [report.json]");
     Console.WriteLine("  inspect-package <mod.zip> [report.json]");
+    Console.WriteLine("  validate-universal <package.uamp>");
     Console.WriteLine("  build-universal <source-mod.zip> <output.uamp>");
     Console.WriteLine("  analyze-features <platform> <feature1,feature2> [report.json]");
     Console.WriteLine("  convert-feature <feature-name> <output.json>");
