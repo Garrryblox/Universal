@@ -1,3 +1,4 @@
+using Bridge.Core.AutoFix;
 using Bridge.Core.Translation;
 
 namespace Bridge.Core.UniversalFormat;
@@ -15,4 +16,5 @@ public sealed record UniversalPackageCompatibilityReport(
     bool PackageValid,
     IReadOnlyList<string> ValidationErrors,
     IReadOnlyList<PlatformCompatibilityResult> Results,
-    IReadOnlyList<string>? AnalysisNotes = null);
+    IReadOnlyList<string>? AnalysisNotes = null,
+    IReadOnlyList<ModAssemblyInspection>? AssemblyInspections = null);
