@@ -7,22 +7,27 @@ namespace Bridge.Core.UniversalFormat;
 
 /// <summary>
 /// Inspects a validated UAMP manifest and embedded mod metadata, then reports
-/// adapter coverage. It does not execute or convert mods.
+/// adapter coverage and separate provisional profile assessments.
+/// It does not execute or convert mods.
 /// </summary>
 public sealed class UniversalPackageCompatibilityAnalyzer
 {
     private readonly UniversalPackageValidator _validator;
     private readonly PlatformFeatureAdapterRegistry _adapters;
     private readonly IReadOnlyList<TargetPlatform> _targets;
+    private readonly FeatureSupportAnalyzer _profileAnalyzer;
 
     public UniversalPackageCompatibilityAnalyzer(
         PlatformFeatureAdapterRegistry adapters,
         IEnumerable<TargetPlatform>? targets = null,
-        UniversalPackageValidator? validator = null)
+        UniversalPackageValidator? validator = null,
+        PlatformCapabilityRegistry? capabilities = null)
     {
         _adapters = adapters ?? throw new ArgumentNullException(nameof(adapters));
         _targets = (targets ?? Enum.GetValues<TargetPlatform>()).Distinct().ToArray();
         _validator = validator ?? new UniversalPackageValidator();
+        _profileAnalyzer = new FeatureSupportAnalyzer(
+            capabilities ?? DefaultPlatformProfiles.Create());
     }
 
     public async Task<UniversalPackageCompatibilityReport> AnalyzeAsync(string packagePath)
@@ -60,6 +65,7 @@ public sealed class UniversalPackageCompatibilityAnalyzer
         }
 
         var results = new List<PlatformCompatibilityResult>();
+        var profileAssessments = new List<PlatformProfileAssessment>();
         var notes = new List<string>();
         var supportedFeatureTypes = new HashSet<string>(
             new[] { "CustomRoles", "CustomRpc", "CustomUi", "RuntimeCodeLoading", "HarmonyPatches" },
@@ -110,12 +116,21 @@ public sealed class UniversalPackageCompatibilityAnalyzer
                     plan.AdapterId,
                     plan.Explanation,
                     plan.ProducesExecutableCode));
+
+                var profile = _profileAnalyzer.Analyze(featureType, target);
+                profileAssessments.Add(new PlatformProfileAssessment(
+                    featureType,
+                    target,
+                    profile.Supported,
+                    profile.Explanation));
             }
         }
 
+        notes.Add("Adapter results describe implemented bridge adapters. Profile assessments describe provisional capability assumptions; neither alone proves that a mod runs in the target game client.");
+
         return new UniversalPackageCompatibilityReport(
             Path.GetFileName(packagePath), true, Array.Empty<string>(), results,
-            notes, payloadInspection.AssemblyInspections);
+            notes, payloadInspection.AssemblyInspections, profileAssessments);
     }
 
     public static PlatformFeatureAdapterRegistry CreateDescriptorRegistry()
