@@ -56,6 +56,10 @@ It documents the report's fields, platform enum values, adapter statuses, assemb
 - iOS has no registered descriptor adapter until a verified platform-specific implementation exists.
 - A package marked valid means its UAMP structure and integrity checks passed, not that the contained mod is compatible or safe to run.
 
+## Handling untrusted mod archives
+
+Treat mod ZIPs and UAMP packages as untrusted input. Prefer inspecting them with this toolkit before opening them in a game or mod loader. A successful structural validation only confirms the package format and payload integrity; it does not scan for malware, prove that assemblies are benign, or make the contents safe to execute. Do not install packages from sources you do not trust, and keep backups of game data before testing mods.
+
 ## Roadmap
 
 The staged implementation plan and acceptance criteria are in [`docs/ROADMAP.md`](docs/ROADMAP.md). Runtime integration is a later research phase; the current project does not convert mods into executable cross-platform packages.
