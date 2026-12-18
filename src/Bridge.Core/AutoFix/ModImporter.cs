@@ -118,12 +118,7 @@ public sealed class ModImporter
                 .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            var evidenceNames = references.Append(name).ToArray();
-            var hints = new List<string>();
-            AddHint(hints, evidenceNames, "Among Us / game assemblies", "Assembly-CSharp", "AmongUs");
-            AddHint(hints, evidenceNames, "Unity runtime", "UnityEngine", "Unity");
-            AddHint(hints, evidenceNames, "BepInEx plugin framework", "BepInEx");
-            AddHint(hints, evidenceNames, "Harmony patching library", "0Harmony", "Harmony");
+            var hints = AssemblyTechnologyClassifier.Classify(references.Append(name));
 
             return new ModAssemblyInspection(entry.FullName, true, name,
                 references, hints,
@@ -142,17 +137,5 @@ public sealed class ModImporter
                 "The archive entry could not be read as an assembly.");
         }
     }
-
-    private static void AddHint(
-        ICollection<string> hints, IEnumerable<string> evidenceNames, string label, params string[] tokens)
-    {
-        // Assembly names are compared as names, not as arbitrary substrings.
-        // This avoids false positives such as "CommunityToolkit" matching "Unity".
-        if (evidenceNames.Any(name => tokens.Any(token =>
-                name.Equals(token, StringComparison.OrdinalIgnoreCase) ||
-                name.StartsWith(token + ".", StringComparison.OrdinalIgnoreCase))))
-        {
-            hints.Add(label);
-        }
-    }
+ 
 }
