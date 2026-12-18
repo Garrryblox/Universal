@@ -56,6 +56,10 @@ It documents the report's fields, platform enum values, adapter statuses, assemb
 - iOS has no registered descriptor adapter until a verified platform-specific implementation exists.
 - A package marked valid means its UAMP structure and integrity checks passed, not that the contained mod is compatible or safe to run.
 
+## Roadmap
+
+The staged implementation plan and acceptance criteria are in [`docs/ROADMAP.md`](docs/ROADMAP.md). Runtime integration is a later research phase; the current project does not convert mods into executable cross-platform packages.
+
 ## Development
 
 Run the test suite:
