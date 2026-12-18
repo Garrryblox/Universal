@@ -230,6 +230,54 @@ public sealed class UniversalPackageTests
         }
     }
 
+    [Fact]
+    public async Task ValidatorRejectsDuplicateArchivePaths()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var package = Path.Combine(directory, "duplicate-paths.uamp");
+            using (var archive = ZipFile.Open(package, ZipArchiveMode.Create))
+            {
+                archive.CreateEntry("duplicate.txt");
+                archive.CreateEntry("duplicate.txt");
+            }
+
+            var errors = await new UniversalPackageValidator().ValidateAsync(package);
+
+            Assert.Contains(errors, error => error.Contains("duplicate archive paths", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ValidatorRejectsOversizedManifest()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var package = Path.Combine(directory, "oversized-manifest.uamp");
+            using (var archive = ZipFile.Open(package, ZipArchiveMode.Create))
+            {
+                var manifest = archive.CreateEntry("manifest.json", CompressionLevel.NoCompression);
+                await using var stream = manifest.Open();
+                var oversized = new byte[1024 * 1024 + 1];
+                await stream.WriteAsync(oversized);
+            }
+
+            var errors = await new UniversalPackageValidator().ValidateAsync(package);
+
+            Assert.Contains(errors, error => error.Contains("1 MB limit", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "UniversalBridgeTests", Guid.NewGuid().ToString("N"));
