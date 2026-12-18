@@ -31,10 +31,10 @@ This roadmap separates package tooling from actual runtime compatibility. Items 
 
 ## Phase 4 — Offline reference adapters
 
-- [ ] Build mock PC, Android, and iOS adapters that consume descriptors in an isolated test harness.
-- [ ] Add round-trip tests for serializable role/RPC declarations.
+- [x] Build mock PC, Android, and iOS adapters that consume descriptors in an isolated test harness (test-only mocks; no live game integration).
+- [x] Add round-trip tests for serializable role/RPC declarations (the neutral feature contract is JSON round-tripped).
 - [ ] Add a UI-neutral representation and platform-specific rendering tests using mocks.
-- [ ] Record runtime prerequisites and platform restrictions explicitly.
+- [x] Record runtime prerequisites and platform restrictions explicitly in the README and adapter-plan explanations.
 
 **Acceptance:** Automated tests demonstrate descriptor consumption in the mock harness. This is not a claim of compatibility with the live game.
 
