@@ -62,6 +62,49 @@ switch (args[0].ToLowerInvariant())
         }
         break;
 
+    case "analyze-universal":
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: analyze-universal <package.uamp> [report.json]");
+            return;
+        }
+
+        try
+        {
+            var compatibilityAnalyzer =
+                new Bridge.Core.UniversalFormat.UniversalPackageCompatibilityAnalyzer(
+                    Bridge.Core.UniversalFormat.UniversalPackageCompatibilityAnalyzer.CreateDescriptorRegistry());
+            var compatibility = await compatibilityAnalyzer.AnalyzeAsync(args[1]);
+
+            if (!compatibility.PackageValid)
+            {
+                Console.WriteLine("Universal package: INVALID");
+                foreach (var error in compatibility.ValidationErrors)
+                    Console.WriteLine($"- {error}");
+                return;
+            }
+
+            Console.WriteLine($"Compatibility report: {compatibility.PackageFileName}");
+            foreach (var result in compatibility.Results)
+            {
+                Console.WriteLine($"{result.FeatureType} / {result.Target}: {result.Status} " +
+                    $"- executable={result.ProducesExecutableCode} - {result.Explanation}");
+            }
+
+            if (args.Length >= 3)
+            {
+                var json = JsonSerializer.Serialize(compatibility,
+                    new JsonSerializerOptions { WriteIndented = true });
+                await File.WriteAllTextAsync(args[2], json);
+                Console.WriteLine($"Compatibility report saved: {args[2]}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Universal package analysis failed: {ex.Message}");
+        }
+        break;
+
     case "validate-universal":
         if (args.Length < 2)
         {
@@ -246,6 +289,7 @@ static void ShowHelp()
     Console.WriteLine("  analyze-api <mod.dll> [report.json]");
     Console.WriteLine("  inspect-package <mod.zip> [report.json]");
     Console.WriteLine("  validate-universal <package.uamp>");
+    Console.WriteLine("  analyze-universal <package.uamp> [report.json]");
     Console.WriteLine("  build-universal <source-mod.zip> <output.uamp>");
     Console.WriteLine("  analyze-features <platform> <feature1,feature2> [report.json]");
     Console.WriteLine("  convert-feature <feature-name> <output.json>");
