@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Garrryblox/Universal/blob/main/docs/schema/universal-package-compatibility-report.schema.json",
+  "title": "Universal Package Compatibility Report",
+  "description": "JSON output produced by the Universal bridge compatibility analyzer. Adapter status and provisional profile assessments are separate; neither proves that a mod executes in a target game client.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "PackageFileName",
+    "PackageValid",
+    "ValidationErrors",
+    "Results",
+    "AnalysisNotes",
+    "AssemblyInspections",
+    "ProfileAssessments"
+  ],
+  "properties": {
+    "PackageFileName": { "type": "string" },
+    "PackageValid": { "type": "boolean" },
+    "ValidationErrors": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "Results": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/adapterResult" }
+    },
+    "AnalysisNotes": {
+      "type": ["array", "null"],
+      "items": { "type": "string" }
+    },
+    "AssemblyInspections": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/assemblyInspection" }
+    },
+    "ProfileAssessments": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/$defs/profileAssessment" }
+    }
+  },
+  "$defs": {
+    "targetPlatform": {
+      "type": "string",
+      "enum": ["PC", "Android", "iOS"]
+    },
+    "adapterStatus": {
+      "type": "string",
+      "enum": ["Native", "Fallback", "DescriptorOnly", "Unsupported"]
+    },
+    "adapterResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "FeatureType",
+        "Target",
+        "Status",
+        "AdapterId",
+        "Explanation",
+        "ProducesExecutableCode"
+      ],
+      "properties": {
+        "FeatureType": { "type": "string" },
+        "Target": { "$ref": "#/$defs/targetPlatform" },
+        "Status": { "$ref": "#/$defs/adapterStatus" },
+        "AdapterId": { "type": "string" },
+        "Explanation": { "type": "string" },
+        "ProducesExecutableCode": { "type": "boolean" }
+      }
+    },
+    "profileAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["FeatureType", "Target", "MarkedSupported", "Evidence"],
+      "properties": {
+        "FeatureType": { "type": "string" },
+        "Target": { "$ref": "#/$defs/targetPlatform" },
+        "MarkedSupported": { "type": "boolean" },
+        "Evidence": { "type": "string" }
+      }
+    },
+    "assemblyInspection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "FilePath",
+        "IsManagedAssembly",
+        "AssemblyName",
+        "AssemblyReferences",
+        "TechnologyHints",
+        "InspectionNote"
+      ],
+      "properties": {
+        "FilePath": { "type": "string" },
+        "IsManagedAssembly": { "type": "boolean" },
+        "AssemblyName": { "type": ["string", "null"] },
+        "AssemblyReferences": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "TechnologyHints": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "InspectionNote": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
