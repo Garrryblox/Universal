@@ -1,0 +1,99 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace Bridge.Core.UniversalFormat;
+
+public sealed class UniversalPackageValidator
+{
+    private const long MaxManifestBytes = 1024 * 1024;
+    private const long MaxPayloadBytes = 500L * 1024 * 1024;
+
+    public async Task<IReadOnlyList<string>> ValidateAsync(string packagePath)
+    {
+        var errors = new List<string>();
+
+        if (!File.Exists(packagePath))
+            return new[] { "Universal package file was not found." };
+
+        try
+        {
+            using var archive = ZipFile.OpenRead(packagePath);
+
+            var manifestEntries = archive.Entries
+                .Where(entry => entry.FullName == "manifest.json")
+                .ToArray();
+            if (manifestEntries.Length != 1)
+                return new[] { "Package must contain exactly one manifest.json." };
+
+            var manifestEntry = manifestEntries[0];
+            if (manifestEntry.Length > MaxManifestBytes)
+                return new[] { "Package manifest exceeds the 1 MB limit." };
+
+            UniversalPackageManifest? manifest;
+            await using (var manifestStream = manifestEntry.Open())
+            {
+                manifest = await JsonSerializer.DeserializeAsync<UniversalPackageManifest>(
+                    manifestStream);
+            }
+
+            if (manifest is null)
+                return new[] { "Package manifest is empty or invalid." };
+
+            if (manifest.Format != "UAMP")
+                errors.Add("Unsupported package format.");
+            if (manifest.FormatVersion != 1)
+                errors.Add($"Unsupported package format version: {manifest.FormatVersion}.");
+            if (string.IsNullOrWhiteSpace(manifest.PackageId))
+                errors.Add("Package ID is required.");
+            if (string.IsNullOrWhiteSpace(manifest.OriginalFileName))
+                errors.Add("Original file name is required.");
+            if (string.IsNullOrWhiteSpace(manifest.OriginalSha256) ||
+                manifest.OriginalSha256.Length != 64 ||
+                !manifest.OriginalSha256.All(Uri.IsHexDigit))
+                errors.Add("Original SHA-256 must be a 64-character hexadecimal value.");
+
+            var payloadEntries = archive.Entries
+                .Where(entry => entry.FullName == "payload/original-mod.zip")
+                .ToArray();
+            if (payloadEntries.Length != 1)
+            {
+                errors.Add("Package must contain exactly one payload/original-mod.zip.");
+                return errors;
+            }
+
+            var payload = payloadEntries[0];
+            if (payload.Length > MaxPayloadBytes)
+            {
+                errors.Add("Original mod payload exceeds the 500 MB limit.");
+                return errors;
+            }
+
+            if (manifest.OriginalSha256.Length == 64 &&
+                manifest.OriginalSha256.All(Uri.IsHexDigit))
+            {
+                await using var payloadStream = payload.Open();
+                var actualHash = Convert.ToHexString(
+                    await SHA256.HashDataAsync(payloadStream));
+
+                if (!actualHash.Equals(manifest.OriginalSha256,
+                    StringComparison.OrdinalIgnoreCase))
+                    errors.Add("Original payload SHA-256 does not match the manifest.");
+            }
+        }
+        catch (InvalidDataException)
+        {
+            errors.Add("Package is not a valid readable ZIP archive.");
+        }
+        catch (JsonException)
+        {
+            errors.Add("Package manifest contains invalid JSON.");
+        }
+        catch (IOException ex)
+        {
+            errors.Add($"Package could not be read: {ex.Message}");
+        }
+
+        return errors;
+    }
+}
