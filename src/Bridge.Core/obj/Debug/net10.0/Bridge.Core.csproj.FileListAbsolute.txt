@@ -1,0 +1,13 @@
+/workspaces/Universal/src/Bridge.Core/bin/Debug/net10.0/Bridge.Core.deps.json
+/workspaces/Universal/src/Bridge.Core/bin/Debug/net10.0/Bridge.Core.dll
+/workspaces/Universal/src/Bridge.Core/bin/Debug/net10.0/Bridge.Core.pdb
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/Bridge.Core.GeneratedMSBuildEditorConfig.editorconfig
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/Bridge.Core.AssemblyInfoInputs.cache
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/Bridge.Core.AssemblyInfo.cs
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/Bridge.Core.csproj.CoreCompileInputs.cache
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/Bridge.Core.sourcelink.json
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/Bridge.Core.dll
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/refint/Bridge.Core.dll
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/Bridge.Core.pdb
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/ref/Bridge.Core.dll
+/workspaces/Universal/src/Bridge.Core/obj/Debug/net10.0/Bridge.Core.csproj.AssemblyReference.cache

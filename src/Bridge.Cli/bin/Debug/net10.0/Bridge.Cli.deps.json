@@ -1,0 +1,75 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "Bridge.Cli/1.0.0": {
+        "dependencies": {
+          "Bridge.Core": "1.0.0"
+        },
+        "runtime": {
+          "Bridge.Cli.dll": {}
+        }
+      },
+      "System.Collections.Immutable/11.0.1": {
+        "runtime": {
+          "lib/net10.0/System.Collections.Immutable.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004"
+          }
+        }
+      },
+      "System.Reflection.Metadata/11.0.1": {
+        "dependencies": {
+          "System.Collections.Immutable": "11.0.1"
+        },
+        "runtime": {
+          "lib/net10.0/System.Reflection.Metadata.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57004"
+          }
+        }
+      },
+      "Bridge.Core/1.0.0": {
+        "dependencies": {
+          "System.Reflection.Metadata": "11.0.1"
+        },
+        "runtime": {
+          "Bridge.Core.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Bridge.Cli/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "System.Collections.Immutable/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Y57QYFHx4vSNqcGf46GUqk224aKijLzXSHtI53mCuGe9QZfvuEfnP7jPJwmlhO0XUn3Kw+nevHhl3Yicg1/ldg==",
+      "path": "system.collections.immutable/11.0.1",
+      "hashPath": "system.collections.immutable.11.0.1.nupkg.sha512"
+    },
+    "System.Reflection.Metadata/11.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-2mRv/VkxV7GHo715D+DSTfNobhvoj0P1UVTNZGR+fOtordWdvbG8GO3g2q61JxgFC3WmMm7iLYtbJWi9R7tFqg==",
+      "path": "system.reflection.metadata/11.0.1",
+      "hashPath": "system.reflection.metadata.11.0.1.nupkg.sha512"
+    },
+    "Bridge.Core/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

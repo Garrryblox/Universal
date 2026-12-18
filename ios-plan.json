@@ -1,0 +1,8 @@
+{
+  "FeatureId": "8da316b06b2449ad9e9114fd1fe9ad3a",
+  "FeatureName": "CustomRoles",
+  "Target": 2,
+  "CanTranslate": false,
+  "TranslationMethod": "NoCompatibleAdapter",
+  "Reason": "Feature is marked as unsupported in the current profile."
+}

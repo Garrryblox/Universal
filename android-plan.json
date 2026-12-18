@@ -1,0 +1,8 @@
+{
+  "FeatureId": "5a5bd539ef024c20a11c79882eb8965f",
+  "FeatureName": "CustomRoles",
+  "Target": 1,
+  "CanTranslate": true,
+  "TranslationMethod": "NativeAdapter",
+  "Reason": "Feature is marked as supported in the current profile."
+}

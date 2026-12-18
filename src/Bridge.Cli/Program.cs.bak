@@ -1,0 +1,64 @@
+using System.Text.Json;
+using Bridge.Core.AutoFix;
+
+if (args.Length == 0)
+{
+    ShowHelp();
+    return;
+}
+
+switch (args[0].ToLowerInvariant())
+{
+    case "analyze-api":
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: analyze-api <mod.dll> [report.json]");
+            return;
+        }
+
+        try
+        {
+            var analyzer = new GameApiAnalyzer();
+            var result = analyzer.Analyze(args[1]);
+
+            Console.WriteLine($"Assembly: {result.AssemblyName}");
+            Console.WriteLine($"API references: {result.References.Count}");
+
+            foreach (var reference in result.References)
+            {
+                Console.WriteLine(
+                    $"- {reference.TypeName}.{reference.MemberName}");
+            }
+
+            if (args.Length >= 3)
+            {
+                string json = JsonSerializer.Serialize(
+                    result,
+                    new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    });
+
+                File.WriteAllText(args[2], json);
+                Console.WriteLine($"Report saved: {args[2]}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+
+        break;
+
+    default:
+        ShowHelp();
+        break;
+}
+
+static void ShowHelp()
+{
+    Console.WriteLine("Among Us Universal Bridge");
+    Console.WriteLine();
+    Console.WriteLine("Commands:");
+    Console.WriteLine("  analyze-api <mod.dll> [report.json]");
+}

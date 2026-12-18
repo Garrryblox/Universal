@@ -1,0 +1,213 @@
+using System.Text.Json;
+using Bridge.Core.AutoFix;
+using Bridge.Core.Translation;
+
+if (args.Length == 0)
+{
+    ShowHelp();
+    return;
+}
+
+switch (args[0].ToLowerInvariant())
+{
+    case "analyze-api":
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: analyze-api <mod.dll> [report.json]");
+            return;
+        }
+
+        try
+        {
+            var analyzer = new GameApiAnalyzer();
+            var result = analyzer.Analyze(args[1]);
+
+            Console.WriteLine($"Assembly: {result.AssemblyName}");
+            Console.WriteLine($"API references: {result.References.Count}");
+
+            foreach (var reference in result.References)
+            {
+                Console.WriteLine(
+                    $"- {reference.TypeName}.{reference.MemberName}");
+            }
+
+            if (args.Length >= 3)
+            {
+                string json = JsonSerializer.Serialize(
+                    result,
+                    new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    });
+
+                File.WriteAllText(args[2], json);
+                Console.WriteLine($"Report saved: {args[2]}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+
+        break;
+
+    
+        case "analyze-features":
+            if (args.Length < 3)
+            {
+                Console.WriteLine(
+                    "Usage: analyze-features <platform> <feature1,feature2> [report.json]");
+                return;
+            }
+
+            if (!Enum.TryParse<TargetPlatform>(
+                args[1], true, out var target))
+            {
+                Console.WriteLine("Invalid platform. Use PC, Android, or iOS.");
+                return;
+            }
+
+            var registry = DefaultPlatformProfiles.Create();
+            var featureAnalyzer = new FeatureSupportAnalyzer(registry);
+            var batchAnalyzer = new BatchFeatureAnalyzer(featureAnalyzer);
+
+            var features = args[2].Split(
+                ',', StringSplitOptions.RemoveEmptyEntries |
+                StringSplitOptions.TrimEntries);
+
+            var reports = batchAnalyzer.Analyze(features, target);
+
+            foreach (var report in reports)
+            {
+                Console.WriteLine(
+                    $"{report.FeatureName}: " +
+                    $"{(report.Supported ? "SUPPORTED" : "UNSUPPORTED")} - " +
+                    report.Explanation);
+            }
+
+            if (args.Length >= 4)
+            {
+                var exporter = new FeatureReportExporter();
+                exporter.ExportAsync(reports, args[3])
+                    .GetAwaiter().GetResult();
+
+                Console.WriteLine($"Report saved: {args[3]}");
+            }
+
+            break;
+
+        
+        case "convert-feature":
+            if (args.Length < 3)
+            {
+                Console.WriteLine(
+                    "Usage: convert-feature <feature-name> <output.json>");
+                return;
+            }
+
+            var pipeline = new UniversalFeaturePipeline();
+
+            await pipeline.ConvertAsync(
+                args[1],
+                args[2]);
+
+            Console.WriteLine(
+                $"Universal feature saved to: {args[2]}");
+
+            break;
+
+        
+        case "plan-feature":
+            if (args.Length < 3)
+            {
+                Console.WriteLine(
+                    "Usage: plan-feature <feature-name> <platform> [plan.json]");
+                return;
+            }
+
+            if (!Enum.TryParse<TargetPlatform>(
+                args[2], true, out var planTarget))
+            {
+                Console.WriteLine("Invalid platform. Use PC, Android, or iOS.");
+                return;
+            }
+
+            var planMapper = new UniversalFeatureMapper();
+            var universalFeature = planMapper.Map(args[1]);
+            var planRegistry = DefaultPlatformProfiles.Create();
+            var planner = new PlatformFeaturePlanner(planRegistry);
+            var featurePlan = planner.CreatePlan(
+                universalFeature, planTarget);
+
+            Console.WriteLine(
+                $"{featurePlan.FeatureName}: " +
+                $"{(featurePlan.CanTranslate ? "READY" : "BLOCKED")}");
+            Console.WriteLine(featurePlan.Reason);
+
+            if (args.Length >= 4)
+            {
+                var json = System.Text.Json.JsonSerializer.Serialize(
+                    featurePlan,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    });
+
+                await File.WriteAllTextAsync(args[3], json);
+                Console.WriteLine($"Plan saved: {args[3]}");
+            }
+
+            break;
+
+        
+        case "translate":
+            if (args.Length < 4)
+            {
+                Console.WriteLine(
+                    "Usage: translate <feature> <platform> <output.json>");
+                return;
+            }
+
+            try
+            {
+                var mapper = new UniversalFeatureMapper();
+                var feature = mapper.Map(args[1]);
+
+                var engine = PlatformTranslatorFactory.Create();
+
+                var translated = engine.Translate(
+                    feature,
+                    "Universal",
+                    args[2]);
+
+                var json = System.Text.Json.JsonSerializer.Serialize(
+                    translated,
+                    new System.Text.Json.JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    });
+
+                await File.WriteAllTextAsync(args[3], json);
+
+                Console.WriteLine(
+                    $"Translation descriptor saved: {args[3]}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Translation failed: {ex.Message}");
+            }
+
+            break;
+
+        default:
+        ShowHelp();
+        break;
+}
+
+static void ShowHelp()
+{
+    Console.WriteLine("Among Us Universal Bridge");
+    Console.WriteLine();
+    Console.WriteLine("Commands:");
+    Console.WriteLine("  analyze-api <mod.dll> [report.json]");
+}

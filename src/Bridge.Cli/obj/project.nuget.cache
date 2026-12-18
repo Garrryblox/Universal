@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "9jz0VoZ7aEA=",
+  "success": true,
+  "projectFilePath": "/workspaces/Universal/src/Bridge.Cli/Bridge.Cli.csproj",
+  "expectedPackageFiles": [
+    "/home/codespace/.nuget/packages/system.collections.immutable/11.0.1/system.collections.immutable.11.0.1.nupkg.sha512",
+    "/home/codespace/.nuget/packages/system.reflection.metadata/11.0.1/system.reflection.metadata.11.0.1.nupkg.sha512"
+  ],
+  "logs": []
+}

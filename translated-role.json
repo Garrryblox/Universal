@@ -1,0 +1,10 @@
+{
+  "FeatureId": "b707f74a97874dc09829c85624a7bf4a",
+  "FeatureType": "CustomRoles",
+  "Name": "CustomRoles",
+  "Properties": {
+    "bridge.targetPlatform": "Android",
+    "bridge.translationMode": "instruction-descriptor",
+    "bridge.executableConversion": "not-implemented"
+  }
+}

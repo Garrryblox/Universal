@@ -1,0 +1,14 @@
+[
+  {
+    "FeatureName": "CustomRoles",
+    "TargetPlatform": 1,
+    "Supported": true,
+    "Explanation": "Feature is marked as supported in the current profile."
+  },
+  {
+    "FeatureName": "CustomRpc",
+    "TargetPlatform": 1,
+    "Supported": true,
+    "Explanation": "Feature is marked as supported in the current profile."
+  }
+]
