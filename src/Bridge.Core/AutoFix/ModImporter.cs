@@ -15,11 +15,21 @@ public sealed class ModImporter
         if (!File.Exists(filePath))
             throw new FileNotFoundException("Mod package not found.");
 
+        using var input = File.OpenRead(filePath);
+        return InspectZip(input, Path.GetFileName(filePath));
+    }
+
+    public ModPackageInfo InspectZip(Stream input, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        if (!input.CanRead)
+            throw new ArgumentException("Input stream must be readable.", nameof(input));
+
         var files = new List<string>();
         var detectedTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var assemblyInspections = new List<ModAssemblyInspection>();
 
-        using var archive = ZipFile.OpenRead(filePath);
+        using var archive = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true);
         if (archive.Entries.Count > MaxFiles)
             throw new InvalidDataException("Package contains too many files.");
 
@@ -61,7 +71,7 @@ public sealed class ModImporter
         }
 
         return new ModPackageInfo(
-            Path.GetFileName(filePath),
+            Path.GetFileName(fileName),
             "ZIP",
             files,
             detectedTypes.ToList(),
