@@ -26,21 +26,13 @@ switch (args[0].ToLowerInvariant())
             Console.WriteLine($"API references: {result.References.Count}");
 
             foreach (var reference in result.References)
-            {
-                Console.WriteLine(
-                    $"- {reference.TypeName}.{reference.MemberName}");
-            }
+                Console.WriteLine($"- {reference.TypeName}.{reference.MemberName}");
 
             if (args.Length >= 3)
             {
-                string json = JsonSerializer.Serialize(
-                    result,
-                    new JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
-
-                File.WriteAllText(args[2], json);
+                string json = JsonSerializer.Serialize(result,
+                    new JsonSerializerOptions { WriteIndented = true });
+                await File.WriteAllTextAsync(args[2], json);
                 Console.WriteLine($"Report saved: {args[2]}");
             }
         }
@@ -48,158 +40,151 @@ switch (args[0].ToLowerInvariant())
         {
             Console.WriteLine($"Error: {ex.Message}");
         }
-
         break;
 
-    
-        case "analyze-features":
-            if (args.Length < 3)
+    case "inspect-package":
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: inspect-package <mod.zip> [report.json]");
+            return;
+        }
+
+        try
+        {
+            var importer = new ModImporter();
+            var package = importer.InspectZip(args[1]);
+
+            Console.WriteLine($"Package: {package.FileName}");
+            Console.WriteLine($"Format: {package.PackageFormat}");
+            Console.WriteLine($"Files: {package.Files.Count}");
+            Console.WriteLine("Detected content:");
+
+            foreach (var type in package.DetectedTypes)
+                Console.WriteLine($"- {type}");
+
+            Console.WriteLine("Package entries:");
+            foreach (var file in package.Files)
+                Console.WriteLine($"  {file}");
+
+            if (args.Length >= 3)
             {
-                Console.WriteLine(
-                    "Usage: analyze-features <platform> <feature1,feature2> [report.json]");
-                return;
+                var json = JsonSerializer.Serialize(package,
+                    new JsonSerializerOptions { WriteIndented = true });
+                await File.WriteAllTextAsync(args[2], json);
+                Console.WriteLine($"Inspection report saved: {args[2]}");
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Package inspection failed: {ex.Message}");
+        }
+        break;
 
-            if (!Enum.TryParse<TargetPlatform>(
-                args[1], true, out var target))
-            {
-                Console.WriteLine("Invalid platform. Use PC, Android, or iOS.");
-                return;
-            }
+    case "analyze-features":
+        if (args.Length < 3)
+        {
+            Console.WriteLine("Usage: analyze-features <platform> <feature1,feature2> [report.json]");
+            return;
+        }
 
-            var registry = DefaultPlatformProfiles.Create();
-            var featureAnalyzer = new FeatureSupportAnalyzer(registry);
-            var batchAnalyzer = new BatchFeatureAnalyzer(featureAnalyzer);
+        if (!Enum.TryParse<TargetPlatform>(args[1], true, out var target))
+        {
+            Console.WriteLine("Invalid platform. Use PC, Android, or iOS.");
+            return;
+        }
 
-            var features = args[2].Split(
-                ',', StringSplitOptions.RemoveEmptyEntries |
-                StringSplitOptions.TrimEntries);
+        var registry = DefaultPlatformProfiles.Create();
+        var featureAnalyzer = new FeatureSupportAnalyzer(registry);
+        var batchAnalyzer = new BatchFeatureAnalyzer(featureAnalyzer);
+        var features = args[2].Split(',',
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var reports = batchAnalyzer.Analyze(features, target);
 
-            var reports = batchAnalyzer.Analyze(features, target);
+        foreach (var report in reports)
+        {
+            Console.WriteLine($"{report.FeatureName}: " +
+                $"{(report.Supported ? "SUPPORTED" : "UNSUPPORTED")} - " +
+                report.Explanation);
+        }
 
-            foreach (var report in reports)
-            {
-                Console.WriteLine(
-                    $"{report.FeatureName}: " +
-                    $"{(report.Supported ? "SUPPORTED" : "UNSUPPORTED")} - " +
-                    report.Explanation);
-            }
+        if (args.Length >= 4)
+        {
+            var exporter = new FeatureReportExporter();
+            await exporter.ExportAsync(reports, args[3]);
+            Console.WriteLine($"Report saved: {args[3]}");
+        }
+        break;
 
-            if (args.Length >= 4)
-            {
-                var exporter = new FeatureReportExporter();
-                exporter.ExportAsync(reports, args[3])
-                    .GetAwaiter().GetResult();
+    case "convert-feature":
+        if (args.Length < 3)
+        {
+            Console.WriteLine("Usage: convert-feature <feature-name> <output.json>");
+            return;
+        }
 
-                Console.WriteLine($"Report saved: {args[3]}");
-            }
+        var pipeline = new UniversalFeaturePipeline();
+        await pipeline.ConvertAsync(args[1], args[2]);
+        Console.WriteLine($"Universal feature saved to: {args[2]}");
+        break;
 
-            break;
+    case "plan-feature":
+        if (args.Length < 3)
+        {
+            Console.WriteLine("Usage: plan-feature <feature-name> <platform> [plan.json]");
+            return;
+        }
 
-        
-        case "convert-feature":
-            if (args.Length < 3)
-            {
-                Console.WriteLine(
-                    "Usage: convert-feature <feature-name> <output.json>");
-                return;
-            }
+        if (!Enum.TryParse<TargetPlatform>(args[2], true, out var planTarget))
+        {
+            Console.WriteLine("Invalid platform. Use PC, Android, or iOS.");
+            return;
+        }
 
-            var pipeline = new UniversalFeaturePipeline();
+        var planMapper = new UniversalFeatureMapper();
+        var universalFeature = planMapper.Map(args[1]);
+        var planRegistry = DefaultPlatformProfiles.Create();
+        var planner = new PlatformFeaturePlanner(planRegistry);
+        var featurePlan = planner.CreatePlan(universalFeature, planTarget);
 
-            await pipeline.ConvertAsync(
-                args[1],
-                args[2]);
+        Console.WriteLine($"{featurePlan.FeatureName}: " +
+            $"{(featurePlan.CanTranslate ? "READY" : "BLOCKED")}");
+        Console.WriteLine(featurePlan.Reason);
 
-            Console.WriteLine(
-                $"Universal feature saved to: {args[2]}");
+        if (args.Length >= 4)
+        {
+            var json = JsonSerializer.Serialize(featurePlan,
+                new JsonSerializerOptions { WriteIndented = true });
+            await File.WriteAllTextAsync(args[3], json);
+            Console.WriteLine($"Plan saved: {args[3]}");
+        }
+        break;
 
-            break;
+    case "translate":
+        if (args.Length < 4)
+        {
+            Console.WriteLine("Usage: translate <feature> <platform> <output.json>");
+            return;
+        }
 
-        
-        case "plan-feature":
-            if (args.Length < 3)
-            {
-                Console.WriteLine(
-                    "Usage: plan-feature <feature-name> <platform> [plan.json]");
-                return;
-            }
+        try
+        {
+            var mapper = new UniversalFeatureMapper();
+            var feature = mapper.Map(args[1]);
+            var engine = PlatformTranslatorFactory.Create();
+            var translated = engine.Translate(feature, "Universal", args[2]);
+            var json = JsonSerializer.Serialize(translated,
+                new JsonSerializerOptions { WriteIndented = true });
+            await File.WriteAllTextAsync(args[3], json);
+            Console.WriteLine($"Translation descriptor saved: {args[3]}");
+            Console.WriteLine("Note: this is a descriptor, not a converted executable mod.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Translation failed: {ex.Message}");
+        }
+        break;
 
-            if (!Enum.TryParse<TargetPlatform>(
-                args[2], true, out var planTarget))
-            {
-                Console.WriteLine("Invalid platform. Use PC, Android, or iOS.");
-                return;
-            }
-
-            var planMapper = new UniversalFeatureMapper();
-            var universalFeature = planMapper.Map(args[1]);
-            var planRegistry = DefaultPlatformProfiles.Create();
-            var planner = new PlatformFeaturePlanner(planRegistry);
-            var featurePlan = planner.CreatePlan(
-                universalFeature, planTarget);
-
-            Console.WriteLine(
-                $"{featurePlan.FeatureName}: " +
-                $"{(featurePlan.CanTranslate ? "READY" : "BLOCKED")}");
-            Console.WriteLine(featurePlan.Reason);
-
-            if (args.Length >= 4)
-            {
-                var json = System.Text.Json.JsonSerializer.Serialize(
-                    featurePlan,
-                    new System.Text.Json.JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
-
-                await File.WriteAllTextAsync(args[3], json);
-                Console.WriteLine($"Plan saved: {args[3]}");
-            }
-
-            break;
-
-        
-        case "translate":
-            if (args.Length < 4)
-            {
-                Console.WriteLine(
-                    "Usage: translate <feature> <platform> <output.json>");
-                return;
-            }
-
-            try
-            {
-                var mapper = new UniversalFeatureMapper();
-                var feature = mapper.Map(args[1]);
-
-                var engine = PlatformTranslatorFactory.Create();
-
-                var translated = engine.Translate(
-                    feature,
-                    "Universal",
-                    args[2]);
-
-                var json = System.Text.Json.JsonSerializer.Serialize(
-                    translated,
-                    new System.Text.Json.JsonSerializerOptions
-                    {
-                        WriteIndented = true
-                    });
-
-                await File.WriteAllTextAsync(args[3], json);
-
-                Console.WriteLine(
-                    $"Translation descriptor saved: {args[3]}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Translation failed: {ex.Message}");
-            }
-
-            break;
-
-        default:
+    default:
         ShowHelp();
         break;
 }
@@ -210,4 +195,9 @@ static void ShowHelp()
     Console.WriteLine();
     Console.WriteLine("Commands:");
     Console.WriteLine("  analyze-api <mod.dll> [report.json]");
+    Console.WriteLine("  inspect-package <mod.zip> [report.json]");
+    Console.WriteLine("  analyze-features <platform> <feature1,feature2> [report.json]");
+    Console.WriteLine("  convert-feature <feature-name> <output.json>");
+    Console.WriteLine("  plan-feature <feature-name> <platform> [plan.json]");
+    Console.WriteLine("  translate <feature> <platform> <output.json>");
 }
