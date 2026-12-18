@@ -1,12 +1,13 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Bridge.Core.AutoFix;
 using Bridge.Core.Translation;
 
 namespace Bridge.Core.UniversalFormat;
 
 /// <summary>
-/// Inspects a validated UAMP manifest and reports adapter coverage for each
-/// detected feature and requested target. It does not execute or convert mods.
+/// Inspects a validated UAMP manifest and embedded mod metadata, then reports
+/// adapter coverage. It does not execute or convert mods.
 /// </summary>
 public sealed class UniversalPackageCompatibilityAnalyzer
 {
@@ -48,6 +49,16 @@ public sealed class UniversalPackageCompatibilityAnalyzer
         if (manifest is null)
             throw new InvalidDataException("Validated package manifest could not be read.");
 
+        var payloadEntry = archive.GetEntry("payload/original-mod.zip")
+            ?? throw new InvalidDataException("Validated package is missing its original mod payload.");
+
+        ModPackageInfo payloadInspection;
+        await using (var payloadStream = payloadEntry.Open())
+        {
+            payloadInspection = new ModImporter().InspectZip(
+                payloadStream, manifest.OriginalFileName);
+        }
+
         var results = new List<PlatformCompatibilityResult>();
         var notes = new List<string>();
         var supportedFeatureTypes = new HashSet<string>(
@@ -65,6 +76,20 @@ public sealed class UniversalPackageCompatibilityAnalyzer
                 string.Join(", ", artifactTypes) + ". Feature compatibility cannot be inferred from file extensions alone.");
         if (featureTypes.Length == 0)
             notes.Add("No recognized universal feature declarations were found. Results are not evidence of platform compatibility.");
+
+        var assemblyHints = payloadInspection.AssemblyInspections?
+            .SelectMany(inspection => inspection.TechnologyHints)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray() ?? Array.Empty<string>();
+
+        if (assemblyHints.Length > 0)
+            notes.Add("Assembly dependency evidence found: " + string.Join(", ", assemblyHints) +
+                ". These references are heuristic clues only; they do not confirm behavior or platform support.");
+        else if (payloadInspection.AssemblyInspections?.Count > 0)
+            notes.Add("Managed assembly metadata was inspected, but no recognized game/framework dependency hints were found.");
+
+        if (payloadInspection.AssemblyInspections?.Any(item => !item.IsManagedAssembly) == true)
+            notes.Add("One or more DLL entries could not be confirmed as managed .NET assemblies; see assembly inspection details.");
 
         var index = 0;
         foreach (var featureType in featureTypes)
@@ -89,7 +114,8 @@ public sealed class UniversalPackageCompatibilityAnalyzer
         }
 
         return new UniversalPackageCompatibilityReport(
-            Path.GetFileName(packagePath), true, Array.Empty<string>(), results, notes);
+            Path.GetFileName(packagePath), true, Array.Empty<string>(), results,
+            notes, payloadInspection.AssemblyInspections);
     }
 
     public static PlatformFeatureAdapterRegistry CreateDescriptorRegistry()
