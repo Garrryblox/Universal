@@ -6,5 +6,6 @@ public sealed record PlatformCapabilities(
     bool SupportsCustomRpc,
     bool SupportsCustomUi,
     bool SupportsRuntimeCodeLoading,
-    bool SupportsHarmonyPatches
-);
+    bool SupportsHarmonyPatches,
+    string Evidence = "Provisional planning assumption; not independently verified against the current game client.")
+;
