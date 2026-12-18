@@ -186,6 +186,50 @@ public sealed class UniversalPackageTests
         Assert.Empty(hints);
     }
 
+    [Fact]
+    public async Task ValidatorRejectsMalformedZipArchive()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var package = Path.Combine(directory, "malformed.uamp");
+            await File.WriteAllTextAsync(package, "not a ZIP archive");
+
+            var errors = await new UniversalPackageValidator().ValidateAsync(package);
+
+            Assert.Contains(errors, error => error.Contains("valid readable ZIP", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ValidatorRejectsManifestWithInvalidJson()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var package = Path.Combine(directory, "invalid-manifest.uamp");
+            using (var archive = ZipFile.Open(package, ZipArchiveMode.Create))
+            {
+                var manifest = archive.CreateEntry("manifest.json");
+                await using var stream = manifest.Open();
+                await using var writer = new StreamWriter(stream);
+                await writer.WriteAsync("{ invalid json");
+            }
+
+            var errors = await new UniversalPackageValidator().ValidateAsync(package);
+
+            Assert.Contains(errors, error => error.Contains("invalid JSON", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "UniversalBridgeTests", Guid.NewGuid().ToString("N"));
