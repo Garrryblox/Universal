@@ -85,6 +85,9 @@ switch (args[0].ToLowerInvariant())
             }
 
             Console.WriteLine($"Compatibility report: {compatibility.PackageFileName}");
+            foreach (var note in compatibility.AnalysisNotes ?? Array.Empty<string>())
+                Console.WriteLine($"Note: {note}");
+
             foreach (var result in compatibility.Results)
             {
                 Console.WriteLine($"{result.FeatureType} / {result.Target}: {result.Status} " +
