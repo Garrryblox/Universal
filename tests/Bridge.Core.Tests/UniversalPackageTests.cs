@@ -128,6 +128,40 @@ public sealed class UniversalPackageTests
         }
     }
 
+    [Fact]
+    public async Task CompatibilityAnalysisInspectsAssembliesEmbeddedInUniversalPackage()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var source = Path.Combine(directory, "mod-with-assembly.zip");
+            var package = Path.Combine(directory, "mod-with-assembly.uamp");
+            using (var archive = ZipFile.Open(source, ZipArchiveMode.Create))
+            {
+                var entry = archive.CreateEntry("Bridge.Core.Tests.dll");
+                using var target = entry.Open();
+                using var assembly = File.OpenRead(typeof(UniversalPackageTests).Assembly.Location);
+                assembly.CopyTo(target);
+            }
+
+            await new UniversalPackageBuilder().BuildFromZipAsync(source, package);
+            var analyzer = new UniversalPackageCompatibilityAnalyzer(
+                UniversalPackageCompatibilityAnalyzer.CreateDescriptorRegistry());
+            var report = await analyzer.AnalyzeAsync(package);
+
+            Assert.True(report.PackageValid);
+            var inspection = Assert.Single(report.AssemblyInspections!);
+            Assert.True(inspection.IsManagedAssembly);
+            Assert.False(string.IsNullOrWhiteSpace(inspection.AssemblyName));
+            Assert.Contains(report.AnalysisNotes!,
+                note => note.Contains("Assembly dependency evidence", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "UniversalBridgeTests", Guid.NewGuid().ToString("N"));
