@@ -1,1 +1,65 @@
-# Universal
+# Among Us Universal Bridge
+
+A .NET toolkit for inspecting mod packages, wrapping source archives in the Universal Among Us Mod Package (UAMP) format, and producing platform compatibility **descriptors**.
+
+> **Important:** UAMP currently wraps and preserves original mod files; it does not convert them into executable cross-platform mods. Compatibility analysis uses implemented adapter status and provisional capability profiles. Neither is proof that a mod runs in an Among Us client.
+
+## Current capabilities
+
+- Inspect ZIP mod archives and enumerate contained files.
+- Inspect managed .NET assembly metadata without loading or executing the assemblies.
+- Identify heuristic technology clues from assembly references (for example, Unity, BepInEx, and Harmony).
+- Build and validate UAMP archives with SHA-256 payload integrity checks.
+- Analyze declared universal features against bridge adapter coverage and separate provisional platform profiles.
+- Export compatibility analysis as JSON with readable enum values.
+- Use a JSON Schema to validate report shape in downstream tools.
+
+## CLI commands
+
+Run the CLI project from the repository root with the .NET SDK installed:
+
+```sh
+dotnet run --project src/Bridge.Cli -- inspect-package <mod.zip> [report.json]
+dotnet run --project src/Bridge.Cli -- build-universal <source-mod.zip> <output.uamp>
+dotnet run --project src/Bridge.Cli -- validate-universal <package.uamp>
+dotnet run --project src/Bridge.Cli -- analyze-universal <package.uamp> [report.json]
+dotnet run --project src/Bridge.Cli -- analyze-features <platform> <feature1,feature2> [report.json]
+dotnet run --project src/Bridge.Cli -- plan-feature <feature-name> <platform> [plan.json]
+dotnet run --project src/Bridge.Cli -- translate <feature> <platform> <output.json>
+dotnet run --project src/Bridge.Cli -- analyze-api <mod.dll> [report.json]
+```
+
+Platform names are `PC`, `Android`, and `iOS`.
+
+### Typical UAMP workflow
+
+1. Inspect the source ZIP to review its contents and assembly metadata.
+2. Build a UAMP archive. The original archive is stored as `payload/original-mod.zip`; the status is wrapped, not converted.
+3. Validate the UAMP archive to check its manifest and payload hash.
+4. Analyze the package to get adapter descriptors, profile assessments, and inspection notes.
+5. Optionally write the report to JSON for external tooling.
+
+## Compatibility report schema
+
+The JSON Schema for the compatibility analyzer report is located at:
+
+[`docs/schema/universal-package-compatibility-report.schema.json`](docs/schema/universal-package-compatibility-report.schema.json)
+
+It documents the report's fields, platform enum values, adapter statuses, assembly inspection details, and profile assessments. The schema describes report structure; it does not assert runtime support.
+
+## Safety and compatibility boundaries
+
+- Assembly inspection is metadata-only; DLL code is not executed.
+- Assembly dependency hints are heuristic evidence and may be incomplete or misleading.
+- Descriptor-only adapter entries do not generate executable code.
+- Platform profile assessments are provisional assumptions.
+- iOS has no registered descriptor adapter until a verified platform-specific implementation exists.
+- A package marked valid means its UAMP structure and integrity checks passed, not that the contained mod is compatible or safe to run.
+
+## Development
+
+Run the test suite:
+
+```sh
+dotnet test
+```
