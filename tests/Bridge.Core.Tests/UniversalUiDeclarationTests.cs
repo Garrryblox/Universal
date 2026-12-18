@@ -6,11 +6,8 @@ namespace Bridge.Core.Tests;
 
 public sealed class UniversalUiDeclarationTests
 {
-    [Theory]
-    [InlineData(TargetPlatform.PC)]
-    [InlineData(TargetPlatform.Android)]
-    [InlineData(TargetPlatform.iOS)]
-    public void UiDeclarationRoundTripsAsPlatformNeutralMetadata(TargetPlatform target)
+    [Fact]
+    public void UiDeclarationRoundTripsAsPlatformNeutralMetadata()
     {
         var declaration = new UniversalUiDeclaration(
             "root",
@@ -42,7 +39,7 @@ public sealed class UniversalUiDeclarationTests
         var child = Assert.Single(restored.Children!);
         Assert.Equal("repair-toggle", child.ElementId);
         Assert.Equal(UniversalUiElementType.Toggle, child.ElementType);
-        Assert.Equal(target.ToString(), target.ToString()); // platform-independent contract assertion
+        Assert.DoesNotContain("TargetPlatform", json, StringComparison.Ordinal);
     }
 
     [Fact]
