@@ -100,10 +100,19 @@ switch (args[0].ToLowerInvariant())
                     Console.WriteLine($"  Note: {assembly.InspectionNote}");
             }
 
+            Console.WriteLine("Adapter implementation status:");
             foreach (var result in compatibility.Results)
             {
-                Console.WriteLine($"{result.FeatureType} / {result.Target}: {result.Status} " +
+                Console.WriteLine($"  {result.FeatureType} / {result.Target}: {result.Status} " +
                     $"- executable={result.ProducesExecutableCode} - {result.Explanation}");
+            }
+
+            Console.WriteLine("Capability profile assessment (provisional, not proof of runtime compatibility):");
+            foreach (var assessment in compatibility.ProfileAssessments ?? Array.Empty<Bridge.Core.UniversalFormat.PlatformProfileAssessment>())
+            {
+                Console.WriteLine($"  {assessment.FeatureType} / {assessment.Target}: " +
+                    $"{(assessment.MarkedSupported ? "PROFILE MARKS SUPPORTED" : "PROFILE MARKS UNSUPPORTED")}");
+                Console.WriteLine($"    Evidence: {assessment.Evidence}");
             }
 
             if (args.Length >= 3)
@@ -210,7 +219,7 @@ switch (args[0].ToLowerInvariant())
         foreach (var report in reports)
         {
             Console.WriteLine($"{report.FeatureName}: " +
-                $"{(report.Supported ? "SUPPORTED" : "UNSUPPORTED")} - " +
+                $"{(report.Supported ? "PROFILE MARKS SUPPORTED" : "PROFILE MARKS UNSUPPORTED")} - " +
                 report.Explanation);
         }
 
