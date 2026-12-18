@@ -49,6 +49,29 @@ public sealed class PlatformFeatureAdapterRegistryTests
             () => registry.CreatePlan(CreateFeature(), TargetPlatform.Android));
     }
 
+    [Fact]
+    public void DefaultCapabilityReportDisclosesProvisionalEvidence()
+    {
+        var analyzer = new FeatureSupportAnalyzer(DefaultPlatformProfiles.Create());
+
+        var report = analyzer.Analyze("CustomRoles", TargetPlatform.PC);
+
+        Assert.True(report.Supported);
+        Assert.Contains("Provisional", report.Explanation, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("verify", report.Explanation, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void MissingCapabilityProfileIsReportedAsUnknown()
+    {
+        var analyzer = new FeatureSupportAnalyzer(new PlatformCapabilityRegistry());
+
+        var report = analyzer.Analyze("CustomRoles", TargetPlatform.iOS);
+
+        Assert.False(report.Supported);
+        Assert.Contains("unknown", report.Explanation, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static UniversalFeature CreateFeature() =>
         new("feature-1", "CustomRoles", "Test role",
             new Dictionary<string, string>());
