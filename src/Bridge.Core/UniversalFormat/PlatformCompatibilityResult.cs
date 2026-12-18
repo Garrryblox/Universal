@@ -14,4 +14,5 @@ public sealed record UniversalPackageCompatibilityReport(
     string PackageFileName,
     bool PackageValid,
     IReadOnlyList<string> ValidationErrors,
-    IReadOnlyList<PlatformCompatibilityResult> Results);
+    IReadOnlyList<PlatformCompatibilityResult> Results,
+    IReadOnlyList<string>? AnalysisNotes = null);
