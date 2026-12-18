@@ -8,7 +8,7 @@ namespace Bridge.Core.Tests;
 public sealed class UniversalPackageCompatibilityAnalyzerTests
 {
     [Fact]
-    public async Task ReportsDescriptorOnlyForPcAndAndroidAndUnsupportedForIos()
+    public async Task ReportsAdapterAndSeparateProvisionalProfileAssessment()
     {
         var directory = Path.Combine(Path.GetTempPath(), "UniversalBridgeTests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -37,6 +37,20 @@ public sealed class UniversalPackageCompatibilityAnalyzerTests
             Assert.Contains(report.Results, result =>
                 result.Target == Bridge.Core.Translation.TargetPlatform.iOS &&
                 result.Status == Bridge.Core.Translation.PlatformAdapterStatus.Unsupported);
+
+            Assert.Equal(3, report.ProfileAssessments!.Count);
+            var pcProfile = Assert.Single(report.ProfileAssessments,
+                item => item.Target == Bridge.Core.Translation.TargetPlatform.PC);
+            Assert.True(pcProfile.MarkedSupported);
+            Assert.Contains("provisional", pcProfile.Evidence, StringComparison.OrdinalIgnoreCase);
+
+            var iosProfile = Assert.Single(report.ProfileAssessments,
+                item => item.Target == Bridge.Core.Translation.TargetPlatform.iOS);
+            Assert.False(iosProfile.MarkedSupported);
+            Assert.Contains("provisional", iosProfile.Evidence, StringComparison.OrdinalIgnoreCase);
+
+            Assert.Contains(report.AnalysisNotes!, note =>
+                note.Contains("Adapter results", StringComparison.OrdinalIgnoreCase));
         }
         finally
         {
@@ -56,8 +70,8 @@ public sealed class UniversalPackageCompatibilityAnalyzerTests
         Assert.False(report.PackageValid);
         Assert.NotEmpty(report.ValidationErrors);
         Assert.Empty(report.Results);
+        Assert.Null(report.ProfileAssessments);
     }
-
 
     [Fact]
     public async Task DoesNotTreatDetectedFileTypesAsUniversalFeatures()
@@ -79,6 +93,7 @@ public sealed class UniversalPackageCompatibilityAnalyzerTests
 
             Assert.True(report.PackageValid);
             Assert.Empty(report.Results);
+            Assert.Empty(report.ProfileAssessments!);
             Assert.Contains(report.AnalysisNotes!, note =>
                 note.Contains("file/artifact formats", StringComparison.OrdinalIgnoreCase));
             Assert.Contains(report.AnalysisNotes!, note =>
