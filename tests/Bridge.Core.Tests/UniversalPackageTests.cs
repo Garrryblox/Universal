@@ -288,19 +288,22 @@ public sealed class UniversalPackageTests
             using (var archive = ZipFile.Open(package, ZipArchiveMode.Create))
             {
                 var manifest = archive.CreateEntry("manifest.json");
-                await using var stream = manifest.Open();
-                await JsonSerializer.SerializeAsync(stream, new
+                await using (var stream = manifest.Open())
                 {
-                    Format = "UAMP",
-                    FormatVersion = 1,
-                    PackageId = "",
-                    OriginalFileName = " ",
-                    OriginalSha256 = new string('a', 64),
-                    CreatedUtc = DateTimeOffset.UtcNow,
-                    ConversionStatus = "wrapped-not-converted",
-                    DetectedTypes = Array.Empty<string>(),
-                    Files = Array.Empty<string>()
-                });
+                    await JsonSerializer.SerializeAsync(stream, new
+                    {
+                        Format = "UAMP",
+                        FormatVersion = 1,
+                        PackageId = "",
+                        OriginalFileName = " ",
+                        OriginalSha256 = new string('a', 64),
+                        CreatedUtc = DateTimeOffset.UtcNow,
+                        ConversionStatus = "wrapped-not-converted",
+                        DetectedTypes = Array.Empty<string>(),
+                        Files = Array.Empty<string>()
+                    });
+                }
+
                 archive.CreateEntry("payload/original-mod.zip");
             }
 
