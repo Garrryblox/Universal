@@ -125,9 +125,9 @@ public sealed class UniversalPackageCompatibilityAnalyzerTests
 
         var json = UniversalPackageCompatibilityReportSerializer.Serialize(report);
 
-        Assert.Contains("\\"Target\\": \\"PC\\"", json);
-        Assert.Contains("\\"Status\\": \\"DescriptorOnly\\"", json);
-        Assert.Contains("\\"ProducesExecutableCode\\": false", json);
+        Assert.Contains("\"Target\": \"PC\"", json);
+        Assert.Contains("\"Status\": \"DescriptorOnly\"", json);
+        Assert.Contains("\"ProducesExecutableCode\": false", json);
     }
 
     private static async Task RewriteManifestDetectedTypes(string packagePath, string[] types)
