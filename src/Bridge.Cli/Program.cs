@@ -117,9 +117,8 @@ switch (args[0].ToLowerInvariant())
 
             if (args.Length >= 3)
             {
-                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
-                jsonOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
-                var json = JsonSerializer.Serialize(compatibility, jsonOptions);
+                var json = Bridge.Core.UniversalFormat.UniversalPackageCompatibilityReportSerializer
+                    .Serialize(compatibility);
                 await File.WriteAllTextAsync(args[2], json);
                 Console.WriteLine($"Compatibility report saved: {args[2]}");
             }
