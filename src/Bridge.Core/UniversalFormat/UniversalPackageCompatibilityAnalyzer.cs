@@ -49,9 +49,22 @@ public sealed class UniversalPackageCompatibilityAnalyzer
             throw new InvalidDataException("Validated package manifest could not be read.");
 
         var results = new List<PlatformCompatibilityResult>();
-        var featureTypes = (manifest.DetectedTypes ?? Array.Empty<string>())
+        var notes = new List<string>();
+        var supportedFeatureTypes = new HashSet<string>(
+            new[] { "CustomRoles", "CustomRpc", "CustomUi", "RuntimeCodeLoading", "HarmonyPatches" },
+            StringComparer.OrdinalIgnoreCase);
+        var detectedTypes = (manifest.DetectedTypes ?? Array.Empty<string>())
             .Where(type => !string.IsNullOrWhiteSpace(type))
-            .Distinct(StringComparer.OrdinalIgnoreCase);
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var featureTypes = detectedTypes.Where(supportedFeatureTypes.Contains).ToArray();
+        var artifactTypes = detectedTypes.Except(featureTypes, StringComparer.OrdinalIgnoreCase).ToArray();
+
+        if (artifactTypes.Length > 0)
+            notes.Add("Detected entries describe file/artifact formats, not confirmed mod features: " +
+                string.Join(", ", artifactTypes) + ". Feature compatibility cannot be inferred from file extensions alone.");
+        if (featureTypes.Length == 0)
+            notes.Add("No recognized universal feature declarations were found. Results are not evidence of platform compatibility.");
 
         var index = 0;
         foreach (var featureType in featureTypes)
@@ -76,7 +89,7 @@ public sealed class UniversalPackageCompatibilityAnalyzer
         }
 
         return new UniversalPackageCompatibilityReport(
-            Path.GetFileName(packagePath), true, Array.Empty<string>(), results);
+            Path.GetFileName(packagePath), true, Array.Empty<string>(), results, notes);
     }
 
     public static PlatformFeatureAdapterRegistry CreateDescriptorRegistry()
