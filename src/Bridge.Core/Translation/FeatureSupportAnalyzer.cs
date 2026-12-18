@@ -6,13 +6,15 @@ public sealed class FeatureSupportAnalyzer
 
     public FeatureSupportAnalyzer(PlatformCapabilityRegistry registry)
     {
-        _registry = registry;
+        _registry = registry ?? throw new ArgumentNullException(nameof(registry));
     }
 
     public FeatureSupportReport Analyze(
         string featureName,
         TargetPlatform target)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(featureName);
+
         var capabilities = _registry.Get(target);
 
         if (capabilities is null)
@@ -21,7 +23,7 @@ public sealed class FeatureSupportAnalyzer
                 featureName,
                 target,
                 false,
-                "No capability profile registered."
+                "Support is unknown because no capability profile is registered."
             );
         }
 
@@ -35,13 +37,18 @@ public sealed class FeatureSupportAnalyzer
             _ => false
         };
 
+        var status = supported
+            ? "Feature is marked as supported in the current profile."
+            : "Feature is marked as unsupported in the current profile.";
+        var evidence = string.IsNullOrWhiteSpace(capabilities.Evidence)
+            ? "No evidence description was supplied."
+            : capabilities.Evidence;
+
         return new FeatureSupportReport(
             featureName,
             target,
             supported,
-            supported
-                ? "Feature is marked as supported in the current profile."
-                : "Feature is marked as unsupported in the current profile."
+            $"{status} Evidence: {evidence}"
         );
     }
 }
