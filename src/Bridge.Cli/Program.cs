@@ -88,6 +88,18 @@ switch (args[0].ToLowerInvariant())
             foreach (var note in compatibility.AnalysisNotes ?? Array.Empty<string>())
                 Console.WriteLine($"Note: {note}");
 
+            foreach (var assembly in compatibility.AssemblyInspections ?? Array.Empty<ModAssemblyInspection>())
+            {
+                Console.WriteLine($"Assembly: {assembly.FilePath}");
+                Console.WriteLine($"  Managed .NET: {assembly.IsManagedAssembly}");
+                if (!string.IsNullOrWhiteSpace(assembly.AssemblyName))
+                    Console.WriteLine($"  Name: {assembly.AssemblyName}");
+                if (assembly.TechnologyHints.Count > 0)
+                    Console.WriteLine($"  Evidence: {string.Join(", ", assembly.TechnologyHints)}");
+                if (!string.IsNullOrWhiteSpace(assembly.InspectionNote))
+                    Console.WriteLine($"  Note: {assembly.InspectionNote}");
+            }
+
             foreach (var result in compatibility.Results)
             {
                 Console.WriteLine($"{result.FeatureType} / {result.Target}: {result.Status} " +
