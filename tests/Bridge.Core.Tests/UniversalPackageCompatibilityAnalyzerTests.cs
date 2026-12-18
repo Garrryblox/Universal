@@ -58,6 +58,38 @@ public sealed class UniversalPackageCompatibilityAnalyzerTests
         Assert.Empty(report.Results);
     }
 
+
+    [Fact]
+    public async Task DoesNotTreatDetectedFileTypesAsUniversalFeatures()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "UniversalBridgeTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var source = Path.Combine(directory, "source.zip");
+            var package = Path.Combine(directory, "sample.uamp");
+            using (var zip = ZipFile.Open(source, ZipArchiveMode.Create))
+                zip.CreateEntry("plugin.dll");
+
+            await new UniversalPackageBuilder().BuildFromZipAsync(source, package);
+            var analyzer = new UniversalPackageCompatibilityAnalyzer(
+                UniversalPackageCompatibilityAnalyzer.CreateDescriptorRegistry());
+
+            var report = await analyzer.AnalyzeAsync(package);
+
+            Assert.True(report.PackageValid);
+            Assert.Empty(report.Results);
+            Assert.Contains(report.AnalysisNotes!, note =>
+                note.Contains("file/artifact formats", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(report.AnalysisNotes!, note =>
+                note.Contains("file extensions alone", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static async Task RewriteManifestDetectedTypes(string packagePath, string[] types)
     {
         var temp = packagePath + ".rewrite";
