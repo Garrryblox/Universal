@@ -20,6 +20,14 @@ public sealed class UniversalPackageValidator
         {
             using var archive = ZipFile.OpenRead(packagePath);
 
+            var duplicatePaths = archive.Entries
+                .GroupBy(entry => entry.FullName, StringComparer.Ordinal)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key)
+                .ToArray();
+            if (duplicatePaths.Length > 0)
+                return new[] { $"Package contains duplicate archive paths: {string.Join(", ", duplicatePaths)}." };
+
             var manifestEntries = archive.Entries
                 .Where(entry => entry.FullName == "manifest.json")
                 .ToArray();
