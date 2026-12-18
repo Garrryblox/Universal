@@ -121,6 +121,9 @@ public sealed class UniversalPackageTests
             Assert.False(string.IsNullOrWhiteSpace(inspection.AssemblyName));
             Assert.NotNull(inspection.AssemblyReferences);
             Assert.Contains("Metadata-only inspection", inspection.InspectionNote);
+            Assert.DoesNotContain("Unity runtime", inspection.TechnologyHints);
+            Assert.DoesNotContain("BepInEx plugin framework", inspection.TechnologyHints);
+            Assert.DoesNotContain("Harmony patching library", inspection.TechnologyHints);
         }
         finally
         {
