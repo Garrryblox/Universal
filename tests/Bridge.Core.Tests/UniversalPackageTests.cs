@@ -154,7 +154,7 @@ public sealed class UniversalPackageTests
             Assert.True(inspection.IsManagedAssembly);
             Assert.False(string.IsNullOrWhiteSpace(inspection.AssemblyName));
             Assert.Contains(report.AnalysisNotes!,
-                note => note.Contains("Assembly dependency evidence", StringComparison.Ordinal));
+                note => note.Contains("Managed assembly metadata was inspected", StringComparison.Ordinal));
         }
         finally
         {
