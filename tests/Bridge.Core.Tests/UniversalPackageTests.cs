@@ -98,6 +98,36 @@ public sealed class UniversalPackageTests
         Assert.Contains(errors, error => error.Contains("not found", StringComparison.OrdinalIgnoreCase));
     }
 
+
+    [Fact]
+    public void ImporterInspectsManagedAssembliesWithoutLoadingThem()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var source = Path.Combine(directory, "assembly.zip");
+            using (var archive = ZipFile.Open(source, ZipArchiveMode.Create))
+            {
+                var entry = archive.CreateEntry("Bridge.Core.Tests.dll");
+                using var target = entry.Open();
+                using var assembly = File.OpenRead(typeof(UniversalPackageTests).Assembly.Location);
+                assembly.CopyTo(target);
+            }
+
+            var result = new Bridge.Core.AutoFix.ModImporter().InspectZip(source);
+            var inspection = Assert.Single(result.AssemblyInspections!);
+
+            Assert.True(inspection.IsManagedAssembly);
+            Assert.False(string.IsNullOrWhiteSpace(inspection.AssemblyName));
+            Assert.NotNull(inspection.AssemblyReferences);
+            Assert.Contains("Metadata-only inspection", inspection.InspectionNote);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string CreateTempDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "UniversalBridgeTests", Guid.NewGuid().ToString("N"));
