@@ -117,8 +117,9 @@ switch (args[0].ToLowerInvariant())
 
             if (args.Length >= 3)
             {
-                var json = JsonSerializer.Serialize(compatibility,
-                    new JsonSerializerOptions { WriteIndented = true });
+                var jsonOptions = new JsonSerializerOptions { WriteIndented = true };
+                jsonOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+                var json = JsonSerializer.Serialize(compatibility, jsonOptions);
                 await File.WriteAllTextAsync(args[2], json);
                 Console.WriteLine($"Compatibility report saved: {args[2]}");
             }
