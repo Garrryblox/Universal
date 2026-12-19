@@ -298,9 +298,9 @@ public sealed class UniversalPackageTests
                         OriginalFileName = " ",
                         OriginalSha256 = new string('a', 64),
                         CreatedUtc = DateTimeOffset.UtcNow,
-                        ConversionStatus = "wrapped-not-converted",
-                        DetectedTypes = Array.Empty<string>(),
-                        Files = Array.Empty<string>()
+                        ConversionStatus = "",
+                        DetectedTypes = (string[]?)null,
+                        Files = (string[]?)null
                     });
                 }
 
@@ -311,6 +311,9 @@ public sealed class UniversalPackageTests
 
             Assert.Contains(errors, error => error.Contains("Package ID is required", StringComparison.Ordinal));
             Assert.Contains(errors, error => error.Contains("Original file name is required", StringComparison.Ordinal));
+            Assert.Contains(errors, error => error.Contains("Conversion status is required", StringComparison.Ordinal));
+            Assert.Contains(errors, error => error.Contains("Detected types list is required", StringComparison.Ordinal));
+            Assert.Contains(errors, error => error.Contains("Files list is required", StringComparison.Ordinal));
         }
         finally
         {
