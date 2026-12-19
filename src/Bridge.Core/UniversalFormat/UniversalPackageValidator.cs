@@ -70,6 +70,17 @@ public sealed class UniversalPackageValidator
                 errors.Add("Unsupported conversion status; UAMP currently only supports wrapped-not-converted.");
             if (manifest.DetectedTypes is null)
                 errors.Add("Detected types list is required.");
+            else
+            {
+                if (manifest.DetectedTypes.Any(string.IsNullOrWhiteSpace))
+                    errors.Add("Detected types entries cannot be empty.");
+                var normalizedTypes = manifest.DetectedTypes
+                    .Where(type => !string.IsNullOrWhiteSpace(type))
+                    .Select(type => type.Trim())
+                    .ToArray();
+                if (normalizedTypes.Distinct(StringComparer.OrdinalIgnoreCase).Count() != normalizedTypes.Length)
+                    errors.Add("Detected types list contains duplicates.");
+            }
             if (manifest.Files is null)
                 errors.Add("Files list is required.");
             else
