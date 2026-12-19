@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Garrryblox/Universal/blob/main/docs/schema/universal-role-declaration.schema.json",
+  "title": "Universal Role Declaration",
+  "description": "Platform-neutral role metadata. This schema does not assert runtime game support.",
+  "type": "object",
+  "properties": {
+    "RoleId": { "type": "string", "minLength": 1 },
+    "Name": { "type": "string", "minLength": 1 },
+    "Description": { "type": "string", "minLength": 1 },
+    "Properties": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "AbilityIds": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  },
+  "required": ["RoleId", "Name", "Description", "Properties", "AbilityIds"],
+  "additionalProperties": false
+}
