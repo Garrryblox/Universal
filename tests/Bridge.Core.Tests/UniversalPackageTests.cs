@@ -293,7 +293,7 @@ public sealed class UniversalPackageTests
                     await JsonSerializer.SerializeAsync(stream, new UniversalPackageManifest(
                         "OTHER", 99, "package-id", "mod.zip", new string('a', 64),
                         DateTimeOffset.UtcNow, "claimed-converted",
-                        Array.Empty<string>(), Array.Empty<string>()));
+                        new[] { "", "CustomRoles", "customroles" }, Array.Empty<string>()));
                 }
 
                 archive.CreateEntry("payload/original-mod.zip");
@@ -305,6 +305,8 @@ public sealed class UniversalPackageTests
             Assert.Contains(errors, error => error.Contains("Unsupported package format version", StringComparison.Ordinal));
             Assert.Contains(errors, error => error.Contains("Package ID must match", StringComparison.Ordinal));
             Assert.Contains(errors, error => error.Contains("Unsupported conversion status", StringComparison.Ordinal));
+            Assert.Contains(errors, error => error.Contains("Detected types entries cannot be empty", StringComparison.Ordinal));
+            Assert.Contains(errors, error => error.Contains("Detected types list contains duplicates", StringComparison.Ordinal));
         }
         finally
         {
