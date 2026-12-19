@@ -179,6 +179,58 @@ switch (args[0].ToLowerInvariant())
         }
         break;
 
+    case "validate-role":
+        if (args.Length < 2)
+        {
+            Console.WriteLine("Usage: validate-role <role.json> [--json]");
+            Environment.ExitCode = 64;
+            return;
+        }
+
+        try
+        {
+            var roleJson = await File.ReadAllTextAsync(args[1]);
+            var role = JsonSerializer.Deserialize<UniversalRoleDeclaration>(roleJson);
+            var roleErrors = new UniversalRoleDeclarationValidator().Validate(role);
+            var roleMachineReadable = args.Skip(2).Any(option =>
+                option.Equals("--json", StringComparison.OrdinalIgnoreCase));
+
+            if (roleMachineReadable)
+            {
+                var result = new
+                {
+                    valid = roleErrors.Count == 0,
+                    errorCount = roleErrors.Count,
+                    errors = roleErrors
+                };
+                Console.WriteLine(JsonSerializer.Serialize(result,
+                    new JsonSerializerOptions { WriteIndented = true }));
+            }
+            else if (roleErrors.Count == 0)
+            {
+                Console.WriteLine("Role declaration: VALID");
+            }
+            else
+            {
+                Console.WriteLine("Role declaration: INVALID");
+                foreach (var error in roleErrors)
+                    Console.WriteLine($"- {error}");
+            }
+
+            Environment.ExitCode = roleErrors.Count == 0 ? 0 : 2;
+        }
+        catch (JsonException ex)
+        {
+            Console.Error.WriteLine($"Role JSON is invalid: {ex.Message}");
+            Environment.ExitCode = 2;
+        }
+        catch (IOException ex)
+        {
+            Console.Error.WriteLine($"Role declaration could not be read: {ex.Message}");
+            Environment.ExitCode = 3;
+        }
+        break;
+
     case "inspect-package":
         if (args.Length < 2)
         {
@@ -354,6 +406,7 @@ static void ShowHelp()
     Console.WriteLine("Commands:");
     Console.WriteLine("  analyze-api <mod.dll> [report.json]");
     Console.WriteLine("  inspect-package <mod.zip> [report.json]");
+    Console.WriteLine("  validate-role <role.json> [--json] (exit 0 valid, 2 invalid, 3 error)");
     Console.WriteLine("  validate-universal <package.uamp> [--json] (exit 0 valid, 2 invalid, 3 error)");
     Console.WriteLine("  analyze-universal <package.uamp> [report.json]");
     Console.WriteLine("  build-universal <source-mod.zip> <output.uamp>");
