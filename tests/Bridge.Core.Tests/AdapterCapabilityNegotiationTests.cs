@@ -59,4 +59,19 @@ public sealed class AdapterCapabilityNegotiationTests
         Assert.Contains("Capability response is required.",
             AdapterCapabilityNegotiation.Validate(request, null));
     }
+
+    [Fact]
+    public void NegotiationRejectsBlankFeatureIdentifiers()
+    {
+        var request = new AdapterCapabilityRequest(TargetPlatform.PC,
+            new HashSet<string> { "CustomRoles", " " });
+        var response = new AdapterCapabilityResponse(TargetPlatform.PC,
+            new HashSet<string> { "CustomRoles" },
+            new HashSet<string> { " " },
+            "Evidence.");
+
+        var errors = AdapterCapabilityNegotiation.Validate(request, response);
+
+        Assert.Contains(errors, error => error.Contains("cannot contain blank identifiers", StringComparison.Ordinal));
+    }
 }
