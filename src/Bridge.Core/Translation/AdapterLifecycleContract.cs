@@ -22,8 +22,6 @@ public sealed record AdapterCapabilityResponse(
     IReadOnlySet<string> UnsupportedFeatureTypes,
     string Evidence);
 
-namespace Bridge.Core.Translation;
-
 /// <summary>
 /// Validates a negotiation response and its relation to the request.
 /// Feature identifiers are compared ordinally and must be nonblank.
