@@ -61,6 +61,23 @@ public sealed class UniversalRpcDeclarationTests
     }
 
     [Fact]
+    public void ValidatorRejectsBlankIdentifiersInvalidDirectionAndDuplicateRequiredFields()
+    {
+        var declaration = new UniversalRpcDeclaration(
+            " ", " ", (UniversalRpcDirection)999,
+            new Dictionary<string, string> { ["id"] = "string" },
+            new[] { "id", "id", " " });
+
+        var errors = new UniversalRpcDeclarationValidator().Validate(declaration);
+
+        Assert.Contains(errors, error => error.Contains("RPC ID is required", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("RPC name is required", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("direction is invalid", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("Duplicate RPC required field", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("cannot be empty", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ValidatorRejectsNullDeclaration()
     {
         Assert.Contains("RPC declaration is required.",
