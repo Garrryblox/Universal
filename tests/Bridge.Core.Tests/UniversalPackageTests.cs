@@ -279,7 +279,7 @@ public sealed class UniversalPackageTests
     }
 
     [Fact]
-    public async Task ValidatorRejectsUnsupportedFormatVersionAndInvalidHashShape()
+    public async Task ValidatorRejectsUnsupportedFormatVersionAndInconsistentMetadata()
     {
         var directory = CreateTempDirectory();
         try
