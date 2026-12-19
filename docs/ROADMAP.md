@@ -22,7 +22,7 @@ This roadmap separates package tooling from actual runtime compatibility. Items 
 
 ## Phase 3 — Feature contract and adapter interface
 
-- [x] Define platform-neutral feature contracts for roles, RPC message shapes, and UI declarations (role feature properties, typed RPC schema declaration, and UI element tree; metadata only).
+- [x] Define platform-neutral feature contracts for roles, RPC message shapes, and UI declarations (typed role declaration and validator, typed RPC schema declaration, and UI element tree; metadata only).
 - [x] Specify adapter lifecycle state transitions, capability negotiation validation, and predictable unsupported-feature behavior (contract-only; runtime adapter execution remains absent).
 - [ ] Replace provisional profile assumptions with evidence-backed capability entries, each referencing a tested adapter version and test.
 - [ ] Keep descriptor generation separate from any runtime implementation.
