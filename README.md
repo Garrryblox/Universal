@@ -9,7 +9,7 @@ A .NET toolkit for inspecting mod packages, wrapping source archives in the Univ
 - Inspect ZIP mod archives and enumerate contained files.
 - Inspect managed .NET assembly metadata without loading or executing the assemblies.
 - Identify heuristic technology clues from assembly references (for example, Unity, BepInEx, and Harmony).
-- Build and validate UAMP archives with SHA-256 payload integrity checks.
+- Build and validate UAMP archives with SHA-256 payload integrity checks, deterministic package IDs, manifest path traversal checks, and strict archive-entry/conversion-status validation.
 - Analyze declared universal features against bridge adapter coverage and separate provisional platform profiles.
 - Represent UI declarations with a platform-neutral, serializable element tree (metadata only; no native rendering or executable output).
 - Represent RPC message shapes with platform-neutral, serializable declarations and validate payload field types and required fields (schema metadata only; no transport or game integration).
