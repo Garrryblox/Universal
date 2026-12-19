@@ -132,7 +132,8 @@ switch (args[0].ToLowerInvariant())
     case "validate-universal":
         if (args.Length < 2)
         {
-            Console.WriteLine("Usage: validate-universal <package.uamp>");
+            Console.WriteLine("Usage: validate-universal <package.uamp> [--json]");
+            Environment.ExitCode = 64;
             return;
         }
 
@@ -140,8 +141,25 @@ switch (args[0].ToLowerInvariant())
         {
             var validator = new Bridge.Core.UniversalFormat.UniversalPackageValidator();
             var errors = await validator.ValidateAsync(args[1]);
+            var machineReadable = args.Skip(2).Any(option =>
+                option.Equals("--json", StringComparison.OrdinalIgnoreCase));
 
-            if (errors.Count == 0)
+            if (machineReadable)
+            {
+                var result = new
+                {
+                    valid = errors.Count == 0,
+                    errorCount = errors.Count,
+                    errors = errors.Select(error => new
+                    {
+                        category = CategorizeValidationError(error),
+                        message = error
+                    })
+                };
+                Console.WriteLine(JsonSerializer.Serialize(result,
+                    new JsonSerializerOptions { WriteIndented = true }));
+            }
+            else if (errors.Count == 0)
             {
                 Console.WriteLine("Universal package: VALID");
             }
@@ -149,12 +167,15 @@ switch (args[0].ToLowerInvariant())
             {
                 Console.WriteLine("Universal package: INVALID");
                 foreach (var error in errors)
-                    Console.WriteLine($"- {error}");
+                    Console.WriteLine($"- [{CategorizeValidationError(error)}] {error}");
             }
+
+            Environment.ExitCode = errors.Count == 0 ? 0 : 2;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Package validation failed: {ex.Message}");
+            Console.Error.WriteLine($"Package validation failed: {ex.Message}");
+            Environment.ExitCode = 3;
         }
         break;
 
@@ -305,6 +326,27 @@ switch (args[0].ToLowerInvariant())
         break;
 }
 
+static string CategorizeValidationError(string error)
+{
+    if (error.Contains("not found", StringComparison.OrdinalIgnoreCase))
+        return "FILE_NOT_FOUND";
+    if (error.Contains("ZIP", StringComparison.OrdinalIgnoreCase))
+        return "INVALID_ARCHIVE";
+    if (error.Contains("manifest", StringComparison.OrdinalIgnoreCase) ||
+        error.Contains("format version", StringComparison.OrdinalIgnoreCase) ||
+        error.Contains("Package ID", StringComparison.OrdinalIgnoreCase) ||
+        error.Contains("Original file name", StringComparison.OrdinalIgnoreCase))
+        return "INVALID_MANIFEST";
+    if (error.Contains("SHA-256", StringComparison.OrdinalIgnoreCase))
+        return "HASH_MISMATCH";
+    if (error.Contains("duplicate", StringComparison.OrdinalIgnoreCase))
+        return "DUPLICATE_PATH";
+    if (error.Contains("limit", StringComparison.OrdinalIgnoreCase) ||
+        error.Contains("exceeds", StringComparison.OrdinalIgnoreCase))
+        return "SIZE_LIMIT";
+    return "VALIDATION_ERROR";
+}
+
 static void ShowHelp()
 {
     Console.WriteLine("Among Us Universal Bridge");
@@ -312,7 +354,7 @@ static void ShowHelp()
     Console.WriteLine("Commands:");
     Console.WriteLine("  analyze-api <mod.dll> [report.json]");
     Console.WriteLine("  inspect-package <mod.zip> [report.json]");
-    Console.WriteLine("  validate-universal <package.uamp>");
+    Console.WriteLine("  validate-universal <package.uamp> [--json] (exit 0 valid, 2 invalid, 3 error)");
     Console.WriteLine("  analyze-universal <package.uamp> [report.json]");
     Console.WriteLine("  build-universal <source-mod.zip> <output.uamp>");
     Console.WriteLine("  analyze-features <platform> <feature1,feature2> [report.json]");
