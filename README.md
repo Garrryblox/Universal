@@ -27,6 +27,7 @@ Run the CLI project from the repository root with the .NET SDK installed:
 dotnet run --project src/Bridge.Cli -- inspect-package <mod.zip> [report.json]
 dotnet run --project src/Bridge.Cli -- build-universal <source-mod.zip> <output.uamp>
 dotnet run --project src/Bridge.Cli -- validate-universal <package.uamp> [--json]
+dotnet run --project src/Bridge.Cli -- validate-role <role.json> [--json]
 dotnet run --project src/Bridge.Cli -- analyze-universal <package.uamp> [report.json]
 dotnet run --project src/Bridge.Cli -- analyze-features <platform> <feature1,feature2> [report.json]
 dotnet run --project src/Bridge.Cli -- plan-feature <feature-name> <platform> [plan.json]
@@ -43,6 +44,10 @@ Platform names are `PC`, `Android`, and `iOS`.
 3. Validate the UAMP archive to check its manifest and payload hash.
 4. Analyze the package to get adapter descriptors, profile assessments, and inspection notes.
 5. Optionally write the report to JSON for external tooling.
+
+### Role declaration validation
+
+Use `validate-role` to check a JSON role declaration against the platform-neutral role contract. Add `--json` for machine-readable validation output. Exit code `0` indicates valid metadata, `2` indicates validation or JSON errors, `3` indicates a read error, and `64` indicates a missing argument. This validates declarations only; it does not install a role in the game.
 
 ### Validation automation
 
