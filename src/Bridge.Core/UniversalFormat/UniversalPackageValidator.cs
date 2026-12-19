@@ -86,6 +86,9 @@ public sealed class UniversalPackageValidator
                 expectedHash.Length != 64 ||
                 !expectedHash.All(Uri.IsHexDigit))
                 errors.Add("Original SHA-256 must be a 64-character hexadecimal value.");
+            else if (!string.Equals(manifest.PackageId, expectedHash[..32],
+                StringComparison.OrdinalIgnoreCase))
+                errors.Add("Package ID must match the first 32 characters of the payload SHA-256.");
 
             var payloadEntries = archive.Entries
                 .Where(entry => entry.FullName == "payload/original-mod.zip")
