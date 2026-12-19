@@ -58,6 +58,8 @@ public sealed class UniversalPackageValidator
                 errors.Add("Original file name is required.");
             if (string.IsNullOrWhiteSpace(manifest.ConversionStatus))
                 errors.Add("Conversion status is required.");
+            else if (manifest.ConversionStatus != "wrapped-not-converted")
+                errors.Add("Unsupported conversion status; UAMP currently only supports wrapped-not-converted.");
             if (manifest.DetectedTypes is null)
                 errors.Add("Detected types list is required.");
             if (manifest.Files is null)
