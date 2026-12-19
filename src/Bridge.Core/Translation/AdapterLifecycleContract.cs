@@ -22,8 +22,11 @@ public sealed record AdapterCapabilityResponse(
     IReadOnlySet<string> UnsupportedFeatureTypes,
     string Evidence);
 
+namespace Bridge.Core.Translation;
+
 /// <summary>
 /// Validates a negotiation response and its relation to the request.
+/// Feature identifiers are compared ordinally and must be nonblank.
 /// </summary>
 public static class AdapterCapabilityNegotiation
 {
@@ -57,20 +60,35 @@ public static class AdapterCapabilityNegotiation
             response.AcceptedFeatureTypes is not null &&
             response.UnsupportedFeatureTypes is not null)
         {
+            var requested = request.RequestedFeatureTypes;
             var accepted = response.AcceptedFeatureTypes;
             var unsupported = response.UnsupportedFeatureTypes;
+
+            ValidateIdentifiers(requested, "Requested", errors);
+            ValidateIdentifiers(accepted, "Accepted", errors);
+            ValidateIdentifiers(unsupported, "Unsupported", errors);
+
             if (accepted.Overlaps(unsupported))
                 errors.Add("A feature type cannot be both accepted and unsupported.");
 
             foreach (var feature in accepted.Concat(unsupported))
-                if (!request.RequestedFeatureTypes.Contains(feature))
+                if (!requested.Contains(feature))
                     errors.Add($"Negotiation returned unrequested feature type '{feature}'.");
 
-            foreach (var feature in request.RequestedFeatureTypes)
+            foreach (var feature in requested)
                 if (!accepted.Contains(feature) && !unsupported.Contains(feature))
                     errors.Add($"Requested feature type '{feature}' has no negotiation result.");
         }
 
         return errors;
+    }
+
+    private static void ValidateIdentifiers(
+        IEnumerable<string> identifiers,
+        string label,
+        ICollection<string> errors)
+    {
+        if (identifiers.Any(string.IsNullOrWhiteSpace))
+            errors.Add($"{label} feature types cannot contain blank identifiers.");
     }
 }
