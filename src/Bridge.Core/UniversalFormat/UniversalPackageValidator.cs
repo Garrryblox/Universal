@@ -87,6 +87,8 @@ public sealed class UniversalPackageValidator
                     if (string.IsNullOrWhiteSpace(path))
                         errors.Add("Manifest file path cannot be empty.");
                     else if (Path.IsPathRooted(path) ||
+                        path.Replace('\\', '/').StartsWith("/", StringComparison.Ordinal) ||
+                        (path.Length >= 2 && char.IsLetter(path[0]) && path[1] == ':') ||
                         path.Replace('\\', '/').Split('/').Any(segment => segment == ".."))
                         errors.Add($"Manifest file path '{path}' is unsafe.");
                 }
