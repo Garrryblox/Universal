@@ -35,6 +35,14 @@ public sealed class UniversalPackageValidator
                 return new[] { "Package must contain exactly one manifest.json." };
 
             var manifestEntry = manifestEntries[0];
+            var unexpectedEntries = archive.Entries
+                .Where(entry => entry.FullName != "manifest.json" &&
+                    entry.FullName != "payload/original-mod.zip")
+                .Select(entry => entry.FullName)
+                .ToArray();
+            if (unexpectedEntries.Length > 0)
+                return new[] { $"Package contains unsupported archive entries: {string.Join(", ", unexpectedEntries)}." };
+
             if (manifestEntry.Length > MaxManifestBytes)
                 return new[] { "Package manifest exceeds the 1 MB limit." };
 
