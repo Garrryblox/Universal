@@ -62,6 +62,25 @@ public sealed class UniversalPackageValidator
                 errors.Add("Detected types list is required.");
             if (manifest.Files is null)
                 errors.Add("Files list is required.");
+            else
+            {
+                var duplicateFiles = manifest.Files
+                    .Where(path => !string.IsNullOrWhiteSpace(path))
+                    .GroupBy(path => path, StringComparer.Ordinal)
+                    .Where(group => group.Count() > 1)
+                    .Select(group => group.Key)
+                    .ToArray();
+                if (duplicateFiles.Length > 0)
+                    errors.Add("Manifest files list contains duplicate paths.");
+                foreach (var path in manifest.Files)
+                {
+                    if (string.IsNullOrWhiteSpace(path))
+                        errors.Add("Manifest file path cannot be empty.");
+                    else if (Path.IsPathRooted(path) ||
+                        path.Replace('\\', '/').Split('/').Any(segment => segment == ".."))
+                        errors.Add($"Manifest file path '{path}' is unsafe.");
+                }
+            }
             var expectedHash = manifest.OriginalSha256 ?? string.Empty;
             if (string.IsNullOrWhiteSpace(expectedHash) ||
                 expectedHash.Length != 64 ||
