@@ -47,7 +47,7 @@ Platform names are `PC`, `Android`, and `iOS`.
 
 ### Role declaration validation
 
-Use `validate-role` to check a JSON role declaration against the platform-neutral role contract. Add `--json` for machine-readable validation output. Exit code `0` indicates valid metadata, `2` indicates validation or JSON errors, `3` indicates a read error, and `64` indicates a missing argument. This validates declarations only; it does not install a role in the game.
+The JSON Schema for role declarations is [`docs/schema/universal-role-declaration.schema.json`](docs/schema/universal-role-declaration.schema.json). Use `validate-role` to check a JSON role declaration against the platform-neutral role contract. Add `--json` for machine-readable validation output. Exit code `0` indicates valid metadata, `2` indicates validation or JSON errors, `3` indicates a read error, and `64` indicates a missing argument. This validates declarations only; it does not install a role in the game.
 
 ### Validation automation
 
