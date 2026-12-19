@@ -23,7 +23,7 @@ Run the CLI project from the repository root with the .NET SDK installed:
 ```sh
 dotnet run --project src/Bridge.Cli -- inspect-package <mod.zip> [report.json]
 dotnet run --project src/Bridge.Cli -- build-universal <source-mod.zip> <output.uamp>
-dotnet run --project src/Bridge.Cli -- validate-universal <package.uamp>
+dotnet run --project src/Bridge.Cli -- validate-universal <package.uamp> [--json]
 dotnet run --project src/Bridge.Cli -- analyze-universal <package.uamp> [report.json]
 dotnet run --project src/Bridge.Cli -- analyze-features <platform> <feature1,feature2> [report.json]
 dotnet run --project src/Bridge.Cli -- plan-feature <feature-name> <platform> [plan.json]
@@ -40,6 +40,10 @@ Platform names are `PC`, `Android`, and `iOS`.
 3. Validate the UAMP archive to check its manifest and payload hash.
 4. Analyze the package to get adapter descriptors, profile assessments, and inspection notes.
 5. Optionally write the report to JSON for external tooling.
+
+### Validation automation
+
+`validate-universal` returns process exit code `0` for valid packages, `2` for validation failures, `3` for unexpected read/validation errors, and `64` when the package argument is missing. Add `--json` to emit a machine-readable object containing `valid`, `errorCount`, and categorized `errors` (`category` and `message`).
 
 ## Compatibility report schema
 
