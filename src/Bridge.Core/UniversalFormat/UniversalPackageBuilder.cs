@@ -49,10 +49,10 @@ public sealed class UniversalPackageBuilder
         var manifest = new UniversalPackageManifest(
             "UAMP",
             1,
-            Guid.NewGuid().ToString("N"),
+            hash[..32].ToLowerInvariant(),
             Path.GetFileName(sourceFullPath),
             hash,
-            DateTimeOffset.UtcNow,
+            fileInfo.LastWriteTimeUtc,
             "wrapped-not-converted",
             inspection.DetectedTypes,
             inspection.Files
@@ -73,6 +73,8 @@ public sealed class UniversalPackageBuilder
             {
                 var manifestEntry = archive.CreateEntry(
                     "manifest.json", CompressionLevel.Optimal);
+                manifestEntry.LastWriteTime = new DateTimeOffset(
+                    1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
                 await using (var stream = manifestEntry.Open())
                 {
