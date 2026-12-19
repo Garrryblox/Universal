@@ -87,7 +87,7 @@ public sealed class UniversalPackageValidator
             {
                 var duplicateFiles = manifest.Files
                     .Where(path => !string.IsNullOrWhiteSpace(path))
-                    .GroupBy(path => path, StringComparer.Ordinal)
+                    .GroupBy(path => path, StringComparer.OrdinalIgnoreCase)
                     .Where(group => group.Count() > 1)
                     .Select(group => group.Key)
                     .ToArray();
