@@ -7,7 +7,13 @@ public sealed class PlatformCapabilityRegistry
 
     public void Register(PlatformCapabilities capabilities)
     {
-        _capabilities[capabilities.Platform] = capabilities;
+        ArgumentNullException.ThrowIfNull(capabilities);
+
+        if (_capabilities.ContainsKey(capabilities.Platform))
+            throw new InvalidOperationException(
+                $"Capabilities are already registered for {capabilities.Platform}.");
+
+        _capabilities.Add(capabilities.Platform, capabilities);
     }
 
     public PlatformCapabilities? Get(TargetPlatform platform)
