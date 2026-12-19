@@ -56,6 +56,12 @@ public sealed class UniversalPackageValidator
                 errors.Add("Package ID is required.");
             if (string.IsNullOrWhiteSpace(manifest.OriginalFileName))
                 errors.Add("Original file name is required.");
+            if (string.IsNullOrWhiteSpace(manifest.ConversionStatus))
+                errors.Add("Conversion status is required.");
+            if (manifest.DetectedTypes is null)
+                errors.Add("Detected types list is required.");
+            if (manifest.Files is null)
+                errors.Add("Files list is required.");
             var expectedHash = manifest.OriginalSha256 ?? string.Empty;
             if (string.IsNullOrWhiteSpace(expectedHash) ||
                 expectedHash.Length != 64 ||
