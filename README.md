@@ -11,6 +11,7 @@ A .NET toolkit for inspecting mod packages, wrapping source archives in the Univ
 - Identify heuristic technology clues from assembly references (for example, Unity, BepInEx, and Harmony).
 - Build and validate UAMP archives with SHA-256 payload integrity checks, deterministic package IDs, manifest path traversal checks, and strict archive-entry/conversion-status validation.
 - Analyze declared universal features against bridge adapter coverage and separate provisional platform profiles.
+- Represent roles with a platform-neutral, serializable typed declaration and validator (metadata only; no game-side role registration or abilities).
 - Represent UI declarations with a platform-neutral, serializable element tree (metadata only; no native rendering or executable output).
 - Represent RPC message shapes with platform-neutral, serializable declarations and validate payload field types and required fields (schema metadata only; no transport or game integration).
 - Specify adapter lifecycle states and validate capability-negotiation requests/responses, including target matching, complete results, and unsupported feature declarations (coordination contract only; no runtime initialization).
