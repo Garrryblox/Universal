@@ -14,7 +14,7 @@ This roadmap separates package tooling from actual runtime compatibility. Items 
 
 - [ ] Add automated tests for malformed ZIPs, missing manifest fields, hash mismatches, duplicate paths, and oversized entries.
 - [ ] Define a versioned UAMP manifest with explicit format-version handling.
-- [ ] Add deterministic package creation (stable entry ordering and metadata where practical).
+- [x] Add deterministic package creation (stable entry ordering and metadata where practical; verified byte-for-byte for repeated builds).
 - [ ] Add a machine-readable validation exit code and concise error categories.
 - [ ] Publish a small, non-executable sample package fixture for CI.
 
