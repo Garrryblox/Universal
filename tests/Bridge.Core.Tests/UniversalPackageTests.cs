@@ -315,6 +315,89 @@ public sealed class UniversalPackageTests
     }
 
     [Fact]
+    public async Task ValidatorRejectsManifestFilePathTraversalAndDuplicates()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var source = Path.Combine(directory, "source.zip");
+            var package = Path.Combine(directory, "valid.uamp");
+            CreateSourceZip(source);
+            await new UniversalPackageBuilder().BuildFromZipAsync(source, package);
+
+            var altered = Path.Combine(directory, "altered.uamp");
+            using (var input = ZipFile.OpenRead(package))
+            using (var output = ZipFile.Open(altered, ZipArchiveMode.Create))
+            {
+                foreach (var entry in input.Entries)
+                {
+                    var target = output.CreateEntry(entry.FullName);
+                    await using var targetStream = target.Open();
+                    if (entry.FullName == "manifest.json")
+                    {
+                        await using var entryStream = entry.Open();
+                        using var reader = new StreamReader(entryStream);
+                        var manifest = JsonSerializer.Deserialize<UniversalPackageManifest>(
+                            await reader.ReadToEndAsync())!;
+                        var modified = manifest with
+                        {
+                            Files = new[] { "../outside.txt", "C:\\outside.txt", "dup.txt", "dup.txt" }
+                        };
+                        await JsonSerializer.SerializeAsync(targetStream, modified);
+                    }
+                    else
+                    {
+                        await using var sourceStream = entry.Open();
+                        await sourceStream.CopyToAsync(targetStream);
+                    }
+                }
+            }
+
+            var errors = await new UniversalPackageValidator().ValidateAsync(altered);
+            Assert.Contains(errors, error => error.Contains("is unsafe", StringComparison.Ordinal));
+            Assert.Contains(errors, error => error.Contains("duplicate paths", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ValidatorRejectsUnexpectedArchiveEntries()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var source = Path.Combine(directory, "source.zip");
+            var package = Path.Combine(directory, "valid.uamp");
+            var altered = Path.Combine(directory, "extra-entry.uamp");
+            CreateSourceZip(source);
+            await new UniversalPackageBuilder().BuildFromZipAsync(source, package);
+
+            using (var input = ZipFile.OpenRead(package))
+            using (var output = ZipFile.Open(altered, ZipArchiveMode.Create))
+            {
+                foreach (var entry in input.Entries)
+                {
+                    var target = output.CreateEntry(entry.FullName);
+                    await using var targetStream = target.Open();
+                    await using var sourceStream = entry.Open();
+                    await sourceStream.CopyToAsync(targetStream);
+                }
+                output.CreateEntry("unexpected.txt");
+            }
+
+            var errors = await new UniversalPackageValidator().ValidateAsync(altered);
+            Assert.Contains(errors, error => error.Contains("unsupported archive entries", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ValidatorRejectsManifestMissingRequiredFields()
     {
         var directory = CreateTempDirectory();
