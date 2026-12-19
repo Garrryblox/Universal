@@ -43,6 +43,50 @@ public sealed class UniversalUiDeclarationTests
     }
 
     [Fact]
+    public void ValidatorRejectsDuplicateIdsAndEmptyLabels()
+    {
+        var root = new UniversalUiDeclaration("same", UniversalUiElementType.Container,
+            "Root", new Dictionary<string, string>(),
+            new[]
+            {
+                new UniversalUiDeclaration("same", UniversalUiElementType.Text,
+                    " ", new Dictionary<string, string>())
+            });
+
+        var errors = new UniversalUiDeclarationValidator().Validate(root);
+
+        Assert.Contains(errors, error => error.Contains("Duplicate element ID", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("label is required", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ValidatorRejectsNullDeclarationAndNullChild()
+    {
+        Assert.Contains("UI declaration is required.",
+            new UniversalUiDeclarationValidator().Validate(null));
+
+        var root = new UniversalUiDeclaration("root", UniversalUiElementType.Container,
+            "Root", new Dictionary<string, string>(),
+            new UniversalUiDeclaration[] { null! });
+
+        Assert.Contains(new UniversalUiDeclarationValidator().Validate(root),
+            error => error.Contains("null child", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ValidatorEnforcesMaximumNestingDepth()
+    {
+        UniversalUiDeclaration node = new("leaf", UniversalUiElementType.Text,
+            "Leaf", new Dictionary<string, string>());
+        for (var i = 0; i < 66; i++)
+            node = new UniversalUiDeclaration($"node-{i}", UniversalUiElementType.Container,
+                "Node", new Dictionary<string, string>(), new[] { node });
+
+        Assert.Contains(new UniversalUiDeclarationValidator().Validate(node),
+            error => error.Contains("64-level limit", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void UiDeclarationDoesNotClaimToRenderOrProduceExecutableCode()
     {
         var declaration = new UniversalUiDeclaration(
