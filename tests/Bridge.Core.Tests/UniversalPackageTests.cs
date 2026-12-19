@@ -279,6 +279,39 @@ public sealed class UniversalPackageTests
     }
 
     [Fact]
+    public async Task ValidatorRejectsUnsupportedFormatVersionAndInvalidHashShape()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var package = Path.Combine(directory, "unsupported.uamp");
+            using (var archive = ZipFile.Open(package, ZipArchiveMode.Create))
+            {
+                var manifest = archive.CreateEntry("manifest.json");
+                await using (var stream = manifest.Open())
+                {
+                    await JsonSerializer.SerializeAsync(stream, new UniversalPackageManifest(
+                        "OTHER", 99, "package-id", "mod.zip", "bad-hash",
+                        DateTimeOffset.UtcNow, "wrapped-not-converted",
+                        Array.Empty<string>(), Array.Empty<string>()));
+                }
+
+                archive.CreateEntry("payload/original-mod.zip");
+            }
+
+            var errors = await new UniversalPackageValidator().ValidateAsync(package);
+
+            Assert.Contains(errors, error => error.Contains("Unsupported package format", StringComparison.Ordinal));
+            Assert.Contains(errors, error => error.Contains("Unsupported package format version", StringComparison.Ordinal));
+            Assert.Contains(errors, error => error.Contains("64-character hexadecimal", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ValidatorRejectsManifestMissingRequiredFields()
     {
         var directory = CreateTempDirectory();
