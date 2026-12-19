@@ -341,7 +341,7 @@ public sealed class UniversalPackageTests
                             await reader.ReadToEndAsync())!;
                         var modified = manifest with
                         {
-                            Files = new[] { "../outside.txt", "C:\\outside.txt", "dup.txt", "dup.txt" }
+                            Files = new[] { "../outside.txt", "C:\\outside.txt", "dup.txt", "DUP.txt" }
                         };
                         await JsonSerializer.SerializeAsync(targetStream, modified);
                     }
